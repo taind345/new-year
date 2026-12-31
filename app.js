@@ -1134,9 +1134,10 @@ class Snow3DEngine {
       if (f.isCrystal) {
         f.rot += f.rotSpeed;
         f.tumble += f.tumbleSpeed;
-        const size = (13 / f.z) * 1.72;
+        const maxCrystal = this.width < 680 ? 22 : 30;
+        const size = Math.min(maxCrystal, (11 / f.z) * 1.45);
         ctx.save();
-        ctx.globalAlpha = f.alpha;
+        ctx.globalAlpha = f.alpha * (this.width < 680 ? 0.78 : 0.9);
         ctx.translate(px, f.y);
         ctx.rotate(f.rot);
         ctx.scale(Math.max(0.3, Math.abs(Math.cos(f.tumble))), 1);
@@ -1900,6 +1901,7 @@ const els = {
   heroTitle: document.getElementById("heroTitle"),
   clockDeck: document.getElementById("clockDeck"),
   heroSub: document.getElementById("heroSub"),
+  heroSurprise: document.getElementById("heroSurprise"),
   heroMessage: document.getElementById("heroMessage"),
   celebrateActions: document.getElementById("celebrateActions"),
   fireworkBurstBtn: document.getElementById("fireworkBurstBtn"),
@@ -1914,6 +1916,7 @@ const els = {
   recapScore: document.getElementById("recapScore"),
   recapGrid: document.getElementById("recapGrid"),
   recapMood: document.getElementById("recapMood"),
+  recapSurprise: document.getElementById("recapSurprise"),
   saveRecapBtn: document.getElementById("saveRecapBtn"),
   resetRecapBtn: document.getElementById("resetRecapBtn"),
   ritualOverlay: document.getElementById("ritualOverlay"),
@@ -2173,7 +2176,7 @@ function startMidnightRitual() {
   clearRitualTimers();
 
   const stageW = Math.min(620, window.innerWidth * 0.94);
-  const scale = Math.min(0.68, stageW / 880);
+  const scale = stageW / 720;
 
   els.tearHalfLeft.innerHTML = "";
   els.tearHalfRight.innerHTML = "";
@@ -2199,9 +2202,11 @@ function startMidnightRitual() {
     setTimeout(() => {
       audio.playPaperRip();
       els.tearStage.classList.add("is-ripping");
-      // Erase the real card beneath & persist to browser storage
-      APP.recapTorn = true;
-      safeSetStorage(STORAGE_KEY_TORN, true);
+      // Only persist the erased state on the real main route AFTER real midnight!
+      if (!IS_PREVIEW_ROUTE && APP.mode === "live" && Date.now() >= APP.targetMs) {
+        APP.recapTorn = true;
+        safeSetStorage(STORAGE_KEY_TORN, true);
+      }
       applyErasedState(true);
     }, 1150)
   );
@@ -2235,6 +2240,12 @@ function applyPersonalization() {
     els.heroEyebrow.textContent = cleanName
       ? `CHÀO ${cleanName.toUpperCase()}`
       : "ĐẾM NGƯỢC SANG NĂM MỚI";
+  }
+
+  if (els.recapSurprise) {
+    els.recapSurprise.textContent = personalizeText(
+      "Tick xong nhớ lưu lại, rồi đợi đến 00:00 sẽ có bất ngờ nhỏ dành cho {name} nhé."
+    );
   }
 
   if (!els.wishDeck.classList.contains("is-hidden")) {
@@ -2274,6 +2285,7 @@ function setCelebrateUI(active, instantCollapse = false) {
       : "CHÀO NĂM MỚI";
     els.heroTitle.innerHTML = "Happy New Year <em>2027</em>";
     els.heroSub.classList.add("is-hidden");
+    els.heroSurprise?.classList.add("is-hidden");
     els.heroMessage.textContent = personalizeText(APP.message);
     els.heroMessage.classList.remove("is-hidden");
     els.celebrateActions.classList.remove("is-hidden");
@@ -2293,6 +2305,7 @@ function setCelebrateUI(active, instantCollapse = false) {
       : "ĐẾM NGƯỢC SANG NĂM MỚI";
     els.heroTitle.innerHTML = "Chờ khoảnh khắc <em>2027</em>";
     els.heroSub.classList.remove("is-hidden");
+    els.heroSurprise?.classList.remove("is-hidden");
     els.heroMessage.classList.add("is-hidden");
     els.celebrateActions.classList.add("is-hidden");
     els.clockDeck?.classList.remove("is-celebrating");
@@ -2310,7 +2323,7 @@ function triggerNewYear(instant = false) {
   els.daysWrap.classList.add("is-hidden");
   els.colonDays.classList.add("is-hidden");
 
-  const alreadyTorn = !IS_PREVIEW_ROUTE && APP.recapTorn;
+  const alreadyTorn = !IS_PREVIEW_ROUTE && Date.now() >= APP.targetMs && APP.recapTorn;
   setCelebrateUI(true, instant || alreadyTorn);
   fireworks.startShow();
   audio.switchToNewYear();
@@ -2374,6 +2387,12 @@ function setMode(nextMode, previewSec = 5) {
     if (Date.now() >= APP.targetMs) {
       triggerNewYear(true);
     } else {
+      // Before real midnight, always keep the 2026 recap card visible (clear any stale preview flag)
+      if (APP.recapTorn) {
+        APP.recapTorn = false;
+        safeSetStorage(STORAGE_KEY_TORN, false);
+      }
+      applyErasedState(false);
       audio.startChristmas();
       updateClock();
       APP.tickInterval = setInterval(updateClock, 200);
@@ -2569,8 +2588,12 @@ function init() {
     showToast("Đã xóa toàn bộ dấu tick");
   });
 
-  // Respect persisted torn state on main route reloads
-  if (!IS_PREVIEW_ROUTE && APP.recapTorn) {
+  // Never hide the 2026 recap card before real midnight (clears stale preview localStorage leak)
+  if (Date.now() < APP.targetMs) {
+    APP.recapTorn = false;
+    safeSetStorage(STORAGE_KEY_TORN, false);
+    applyErasedState(false);
+  } else if (!IS_PREVIEW_ROUTE && APP.recapTorn) {
     applyErasedState(true);
   }
 

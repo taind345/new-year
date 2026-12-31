@@ -304,11 +304,12 @@ a {
 .hero-stage {
   position: relative;
   min-height: 100svh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 96px 20px 84px;
+  padding: 88px 18px 80px;
   perspective: 1400px;
 }
 
@@ -317,8 +318,9 @@ a {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 22px;
+  gap: 20px;
   max-width: 780px;
+  width: 100%;
   transform-style: preserve-3d;
   will-change: transform;
 }
@@ -327,7 +329,7 @@ a {
   margin: 0;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   color: rgba(196, 209, 232, 0.74);
   text-transform: uppercase;
 }
@@ -335,9 +337,9 @@ a {
 .hero-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(44px, 8.2vw, 84px);
+  font-size: clamp(34px, 8.6vw, 84px);
   font-weight: 600;
-  line-height: 1.04;
+  line-height: 1.12;
   letter-spacing: -0.01em;
   color: var(--ink);
   text-shadow: 0 10px 42px rgba(0, 0, 0, 0.62);
@@ -348,13 +350,17 @@ a {
   color: var(--gold);
 }
 
-/* Sculptural 2.5D Split-Flap Numerals */
+/* Sculptural 2.5D Split-Flap Numerals (exact even-integer geometry = zero seam shift!) */
 .clock-deck {
+  --flap-w: 76px;
+  --flap-h: 108px;
+  --flap-fs: 68px;
+  --flap-r: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 2vw, 18px);
-  margin: 8px 0 4px;
+  gap: 18px;
+  margin: 10px 0 4px;
   transform: translateZ(26px);
   transition: opacity 0.55s ease, transform 0.65s var(--ease-spring), max-height 0.55s ease, margin 0.55s ease;
   max-height: 220px;
@@ -373,45 +379,66 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
 }
 
 .flap-pair {
   display: flex;
-  gap: clamp(5px, 0.8vw, 8px);
+  gap: 8px;
 }
 
 .flap-card {
   position: relative;
-  width: clamp(44px, 12vw, 78px);
-  height: clamp(66px, 17vw, 110px);
-  border-radius: clamp(9px, 1.5vw, 14px);
+  width: var(--flap-w);
+  height: var(--flap-h);
+  border-radius: var(--flap-r);
   background: var(--flap-lip);
   box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 7px 0 rgba(5, 8, 14, 0.94),
-    0 22px 46px rgba(0, 0, 0, 0.6),
+    0 20px 42px rgba(0, 0, 0, 0.58),
     0 0 0 1px rgba(255, 255, 255, 0.08);
-  perspective: 600px;
+  perspective: 620px;
+  overflow: hidden;
   user-select: none;
+}
+
+/* Crisp center hinge seam drawn OVER both halves (never alters half inner height!) */
+.flap-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.72);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+  z-index: 6;
+  pointer-events: none;
 }
 
 .flap-half {
   position: absolute;
   left: 0;
   right: 0;
-  height: 50%;
+  height: calc(var(--flap-h) / 2);
   overflow: hidden;
-  display: flex;
-  justify-content: center;
+  border: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
 .flap-half span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--flap-h);
+  line-height: var(--flap-h);
+  text-align: center;
   font-family: var(--font-num);
-  font-size: clamp(40px, 10.6vw, 72px);
+  font-size: var(--flap-fs);
   font-weight: 700;
-  line-height: clamp(66px, 17vw, 110px);
   color: var(--flap-text);
   font-variant-numeric: tabular-nums;
   display: block;
@@ -420,22 +447,35 @@ a {
 .flap-top,
 .flap-flip-top {
   top: 0;
-  border-radius: clamp(9px, 1.5vw, 14px) clamp(9px, 1.5vw, 14px) 0 0;
+  border-radius: var(--flap-r) var(--flap-r) 0 0;
   background: linear-gradient(180deg, var(--flap-top-a) 0%, var(--flap-top-b) 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.72);
-  align-items: flex-start;
   transform-origin: bottom center;
+}
+
+.flap-top span,
+.flap-flip-top span {
+  top: 0;
 }
 
 .flap-bottom,
 .flap-flip-bottom {
   bottom: 0;
-  border-radius: 0 0 clamp(9px, 1.5vw, 14px) clamp(9px, 1.5vw, 14px);
+  border-radius: 0 0 var(--flap-r) var(--flap-r);
   background: linear-gradient(180deg, var(--flap-bot-a) 0%, var(--flap-bot-b) 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
-  align-items: flex-end;
   transform-origin: top center;
+}
+
+.flap-bottom span,
+.flap-flip-bottom span {
+  top: calc(var(--flap-h) * -0.5);
+}
+
+/* Keep animated flap layers hidden when idle so mobile WebKit never bleeds them through */
+.flap-flip-top,
+.flap-flip-bottom {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .flap-flip-top {
@@ -449,18 +489,22 @@ a {
 }
 
 .flap-card.is-flipping .flap-flip-top {
+  opacity: 1;
+  visibility: visible;
   animation: flipTop 0.24s ease-in forwards;
 }
 
 .flap-card.is-flipping .flap-flip-bottom {
+  opacity: 1;
+  visibility: visible;
   animation: flipBottom 0.24s 0.24s ease-out forwards;
 }
 
 .flap-sep {
   display: flex;
   flex-direction: column;
-  gap: clamp(10px, 1.8vw, 15px);
-  padding-bottom: 26px;
+  gap: 14px;
+  padding-bottom: 24px;
 }
 
 .flap-sep span {
@@ -485,6 +529,34 @@ a {
   font-size: 13px;
   letter-spacing: 0.14em;
   color: rgba(196, 209, 232, 0.62);
+}
+
+.surprise-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(245, 210, 135, 0.07);
+  border: 1px solid rgba(245, 210, 135, 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(248, 228, 178, 0.9);
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  max-width: min(92vw, 390px);
+}
+
+.surprise-star {
+  color: var(--gold);
+  font-size: 12px;
+  line-height: 1;
+  flex-shrink: 0;
+  animation: twinkle 3.2s ease-in-out infinite;
 }
 
 .hero-message {
@@ -772,6 +844,18 @@ a {
   gap: 10px;
 }
 
+.recap-surprise {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 4px 0 0;
+  max-width: 440px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(245, 210, 135, 0.78);
+}
+
 .recap-btn-primary {
   height: 42px;
   padding: 0 22px;
@@ -861,7 +945,7 @@ a {
 }
 
 .tear-card-clone {
-  width: 880px;
+  width: 720px;
   max-width: none !important;
   flex-shrink: 0;
   transform-origin: top center;
@@ -869,7 +953,13 @@ a {
   box-shadow: none !important;
 }
 
+.tear-card-clone .recap-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px 20px !important;
+}
+
 .tear-card-clone .recap-sheet {
+  padding: 34px 28px 28px !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: linear-gradient(170deg, #131d36 0%, #0b1122 100%) !important;
@@ -1533,23 +1623,69 @@ a {
     font-size: 11.5px;
   }
 
+  .hero-stage {
+    padding: 80px 14px max(78px, calc(env(safe-area-inset-bottom) + 58px));
+  }
+
+  .hero-inner {
+    gap: 16px;
+  }
+
+  .clock-deck {
+    --flap-w: 54px;
+    --flap-h: 78px;
+    --flap-fs: 48px;
+    --flap-r: 11px;
+    gap: 10px;
+    margin: 6px 0 2px;
+  }
+
+  .flap-pair {
+    gap: 5px;
+  }
+
+  .flap-sep {
+    gap: 10px;
+    padding-bottom: 22px;
+  }
+
+  .flap-sep span {
+    width: 4px;
+    height: 4px;
+  }
+
+  .flap-label {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+  }
+
+  .scroll-cue {
+    bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));
+    white-space: nowrap;
+  }
+
   .recap-section {
-    padding: 36px 14px max(76px, env(safe-area-inset-bottom));
+    padding: 74px 14px max(76px, env(safe-area-inset-bottom));
+  }
+
+  .recap-card {
+    border-radius: 26px;
   }
 
   .recap-sheet {
-    padding: 32px 18px 26px;
+    border-radius: 25px;
+    padding: 30px 16px 24px;
   }
 
   .recap-head {
-    padding: 0 26px;
-    margin-bottom: 22px;
+    padding: 0 28px;
+    margin-bottom: 20px;
   }
 
   .recap-ornament {
-    width: 34px;
-    height: 34px;
-    opacity: 0.34;
+    width: 30px;
+    height: 30px;
+    opacity: 0.36;
   }
 
   .ornament-tl { top: 14px; left: 14px; }
@@ -1564,11 +1700,18 @@ a {
 
   .recap-item {
     min-height: 46px;
+    padding: 9px 12px;
     font-size: 14.5px;
+  }
+
+  .name-gate-card {
+    padding: 30px 22px 22px;
+    border-radius: 24px;
   }
 
   .wish-card {
     padding: 24px 20px 22px;
+    border-radius: 24px;
   }
 
   .wish-body {
@@ -1581,9 +1724,13 @@ a {
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 440px) {
   .clock-deck {
-    gap: 7px;
+    --flap-w: 48px;
+    --flap-h: 70px;
+    --flap-fs: 44px;
+    --flap-r: 10px;
+    gap: 8px;
   }
 
   .flap-pair {
@@ -1591,13 +1738,8 @@ a {
   }
 
   .flap-sep {
-    padding-bottom: 22px;
     gap: 9px;
-  }
-
-  .flap-sep span {
-    width: 4px;
-    height: 4px;
+    padding-bottom: 20px;
   }
 
   .hero-celebrate-actions {
@@ -1609,6 +1751,20 @@ a {
   .hero-celebrate-actions .glass-pill {
     width: 100%;
     height: 40px;
+  }
+}
+
+@media (max-width: 370px) {
+  .clock-deck {
+    --flap-w: 42px;
+    --flap-h: 62px;
+    --flap-fs: 38px;
+    --flap-r: 9px;
+    gap: 6px;
+  }
+
+  .flap-pair {
+    gap: 3px;
   }
 }
 

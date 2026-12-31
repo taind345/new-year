@@ -18,7 +18,7 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="../style.css?v=202706" />
+    <link rel="stylesheet" href="../style.css?v=202708" />
   </head>
   <body>
     <!-- Bầu trời đêm mùa đông & tuyết 3D tầng sau -->
@@ -97,6 +97,11 @@
           </div>
 
           <p class="hero-sub" id="heroSub">00:00 • 01/01/2027</p>
+
+          <div class="surprise-pill" id="heroSurprise">
+            <span class="surprise-star" aria-hidden="true">✦</span>
+            <span>Đợi đến 00:00 năm mới để mở bất ngờ nhé</span>
+          </div>
 
           <p class="hero-message is-hidden" id="heroMessage"></p>
 
@@ -232,6 +237,10 @@
                   Xóa tick
                 </button>
               </div>
+              <p class="recap-surprise">
+                <span class="surprise-star" aria-hidden="true">✦</span>
+                <span id="recapSurprise">Tick xong nhớ lưu lại, rồi đợi đến 00:00 sẽ có bất ngờ nhỏ dành cho bạn nhé.</span>
+              </p>
             </div>
           </div>
         </div>
@@ -369,6 +378,6 @@
     <script>
       window.APP_BASE_PATH = "..";
     </script>
-    <script src="../app.js?v=202706" defer></script>
+    <script src="../app.js?v=202708" defer></script>
   </body>
 </html>
