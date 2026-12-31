@@ -252,6 +252,8 @@ class AudioDirector {
     this.pendingPlayEl = null;
     this.pendingPlayPromise = null;
     this.mutedPrimedEl = null;
+    this.lastLaunchAt = 0;
+    this.lastBoomAt = 0;
 
     this.xmasSessionId = 0;
     this.xmasBus = null;
@@ -996,6 +998,9 @@ class AudioDirector {
 
   playLaunch() {
     if (this.muted || !this.ctx || this.ctx.state !== "running" || !this.noiseBuffer) return;
+    const perfNow = performance.now();
+    if (perfNow - this.lastLaunchAt < 90) return;
+    this.lastLaunchAt = perfNow;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
@@ -1016,6 +1021,9 @@ class AudioDirector {
 
   playBoom(intensity = 1) {
     if (this.muted || !this.ctx || this.ctx.state !== "running" || !this.noiseBuffer) return;
+    const perfNow = performance.now();
+    if (perfNow - this.lastBoomAt < 75) return;
+    this.lastBoomAt = perfNow;
     const now = this.ctx.currentTime;
     const vol = Math.min(1, Math.max(0.45, intensity));
 
@@ -1066,24 +1074,41 @@ class Snow3DEngine {
     this.pointerX = 0;
     this.targetPointerX = 0;
     this.time = 0;
-    this.flakes = [];
+    this.lastFrame = 0;
+    this.resizeTimer = null;
+    this.isMobile = window.innerWidth < 680;
+    this.dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+    this.maxCrystal = this.isMobile ? 22 : 30;
+    this.bgSoft = [];
+    this.bgCrystals = [];
+    this.fgBokeh = [];
 
     this.crystalSprite = this.createCrystalSprite(48);
     this.bokehSprite = this.createBokehSprite(64);
     this.softSprite = this.createSoftSprite(24);
 
-    this.resize();
+    this.resize(true);
     this.seedFlakes();
-    window.addEventListener("resize", () => this.resize());
     window.addEventListener(
-      "pointermove",
-      (e) => {
-        this.targetPointerX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      "resize",
+      () => {
+        clearTimeout(this.resizeTimer);
+        this.resizeTimer = setTimeout(() => this.resize(false), 120);
       },
       { passive: true }
     );
 
-    this.loop();
+    if (window.matchMedia("(pointer: fine)").matches) {
+      window.addEventListener(
+        "pointermove",
+        (e) => {
+          this.targetPointerX = (e.clientX / Math.max(1, this.width) - 0.5) * 2;
+        },
+        { passive: true }
+      );
+    }
+
+    requestAnimationFrame((t) => this.loop(t));
   }
 
   createCrystalSprite(size) {
@@ -1157,37 +1182,47 @@ class Snow3DEngine {
     return c;
   }
 
-  resize() {
-    const isMobile = window.innerWidth < 680;
-    const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
+  resize(force = false) {
+    const newW = window.innerWidth;
+    const newH = window.innerHeight;
+    const nextMobile = newW < 680;
+    // Ignore minor mobile address-bar height-only changes to eliminate scroll flicker/jank
+    if (!force && nextMobile && newW === this.width && Math.abs(newH - this.height) < 120) {
+      return;
+    }
+    this.isMobile = nextMobile;
+    this.dpr = nextMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+    this.maxCrystal = nextMobile ? 22 : 30;
+    this.width = newW;
+    this.height = newH;
+    const cw = Math.floor(newW * this.dpr);
+    const ch = Math.floor(newH * this.dpr);
     [
       [this.bgCanvas, this.bgCtx],
       [this.fgCanvas, this.fgCtx],
     ].forEach(([canvas, ctx]) => {
       if (!canvas || !ctx) return;
-      canvas.width = Math.floor(this.width * dpr);
-      canvas.height = Math.floor(this.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = cw;
+      canvas.height = ch;
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     });
   }
 
   seedFlakes() {
-    const isMobile = window.innerWidth < 680;
-    const count = isMobile ? 95 : 165;
-    const fgCount = isMobile ? 14 : 24;
-    this.flakes = [];
+    const count = this.isMobile ? 95 : 165;
+    const fgCount = this.isMobile ? 14 : 24;
+    this.bgSoft = [];
+    this.bgCrystals = [];
+    this.fgBokeh = [];
 
     for (let i = 0; i < count; i++) {
       const isForeground = i < fgCount;
       const z = isForeground ? 0.24 + Math.random() * 0.28 : 0.52 + Math.random() * 1.85;
-      this.flakes.push({
+      const isCrystal = !isForeground && z < 1.24 && Math.random() < 0.42;
+      const flake = {
         x: Math.random() * this.width,
         y: Math.random() * this.height,
         z,
-        isForeground,
-        isCrystal: !isForeground && z < 1.24 && Math.random() < 0.42,
         phase: Math.random() * Math.PI * 2,
         swaySpeed: 0.65 + Math.random() * 1.0,
         swayAmp: (20 + Math.random() * 34) / z,
@@ -1196,69 +1231,114 @@ class Snow3DEngine {
         rotSpeed: (Math.random() - 0.5) * 0.032,
         tumble: Math.random() * Math.PI * 2,
         tumbleSpeed: 0.012 + Math.random() * 0.024,
+        size: isForeground
+          ? (17 / z) * 0.58
+          : isCrystal
+          ? Math.min(this.maxCrystal, (11 / z) * 1.45)
+          : Math.max(3.0, 9.2 / z),
         alpha: isForeground
           ? 0.28 + Math.random() * 0.26
+          : isCrystal
+          ? Math.min(0.95, 0.42 + (1 / z) * 0.36) * (this.isMobile ? 0.78 : 0.9)
           : Math.min(0.95, 0.42 + (1 / z) * 0.36),
-      });
+        parallax: 28 / z,
+        windMul: 42 / z,
+      };
+      if (isForeground) this.fgBokeh.push(flake);
+      else if (isCrystal) this.bgCrystals.push(flake);
+      else this.bgSoft.push(flake);
     }
   }
 
-  loop() {
-    requestAnimationFrame(() => this.loop());
+  loop(now = 0) {
+    requestAnimationFrame((t) => this.loop(t));
     if (document.hidden || !this.bgCtx || !this.fgCtx) return;
 
-    this.time += 0.018;
+    // 60fps cap so 120Hz/144Hz monitors don't double CPU/GPU work or double snow speed
+    if (this.lastFrame && now - this.lastFrame < 15.2) return;
+    const dt = this.lastFrame ? now - this.lastFrame : 16.6667;
+    this.lastFrame = now;
+    const step = Math.min(2, dt / 16.6667);
+
+    const w = this.width;
+    const h = this.height;
+    const dpr = this.dpr;
+    const bgCtx = this.bgCtx;
+    const fgCtx = this.fgCtx;
+    const reduce = this.reduceMotion;
+
+    this.time += 0.018 * step;
+    const t = this.time;
     this.pointerX += (this.targetPointerX - this.pointerX) * 0.05;
+    const pX = this.pointerX;
     // Livelier winter wind sweep
-    const wind = 0.95 + Math.sin(this.time * 0.45) * 0.85 + Math.sin(this.time * 0.16) * 0.55;
+    const wind = 0.95 + Math.sin(t * 0.45) * 0.85 + Math.sin(t * 0.16) * 0.55;
+    const fallStep = 0.028 * step;
+    const driftStep = 0.018 * step;
 
-    this.bgCtx.clearRect(0, 0, this.width, this.height);
-    this.fgCtx.clearRect(0, 0, this.width, this.height);
+    bgCtx.clearRect(0, 0, w, h);
+    fgCtx.clearRect(0, 0, w, h);
 
-    for (let i = 0; i < this.flakes.length; i++) {
-      const f = this.flakes[i];
-      if (!this.reduceMotion) {
-        f.y += f.fallBase * 0.028;
-        f.x +=
-          ((wind * 42) / f.z + Math.sin(this.time * f.swaySpeed + f.phase) * f.swayAmp * 0.42) *
-          0.018;
-        if (f.y > this.height + 44) {
-          f.y = -34;
-          f.x = Math.random() * (this.width + 120) - 80;
-        }
-        if (f.x > this.width + 52) f.x = -40;
-        if (f.x < -90) f.x = this.width + 40;
+    // 1. Background soft snow (branch-free, zero save/restore)
+    const soft = this.bgSoft;
+    const softSprite = this.softSprite;
+    for (let i = 0; i < soft.length; i++) {
+      const f = soft[i];
+      if (!reduce) {
+        f.y += f.fallBase * fallStep;
+        f.x += (wind * f.windMul + Math.sin(t * f.swaySpeed + f.phase) * f.swayAmp * 0.42) * driftStep;
+        if (f.y > h + 44) { f.y = -34; f.x = Math.random() * (w + 120) - 80; }
+        if (f.x > w + 52) f.x = -40;
+        if (f.x < -90) f.x = w + 40;
       }
-
-      const px = f.x - this.pointerX * (28 / f.z);
-      const ctx = f.isForeground ? this.fgCtx : this.bgCtx;
-
-      if (f.isCrystal) {
-        f.rot += f.rotSpeed;
-        f.tumble += f.tumbleSpeed;
-        const maxCrystal = this.width < 680 ? 22 : 30;
-        const size = Math.min(maxCrystal, (11 / f.z) * 1.45);
-        ctx.save();
-        ctx.globalAlpha = f.alpha * (this.width < 680 ? 0.78 : 0.9);
-        ctx.translate(px, f.y);
-        ctx.rotate(f.rot);
-        ctx.scale(Math.max(0.3, Math.abs(Math.cos(f.tumble))), 1);
-        ctx.drawImage(this.crystalSprite, -size / 2, -size / 2, size, size);
-        ctx.restore();
-      } else {
-        ctx.globalAlpha = f.alpha;
-        const size = f.isForeground ? (17 / f.z) * 0.58 : Math.max(3.0, 9.2 / f.z);
-        ctx.drawImage(
-          f.isForeground ? this.bokehSprite : this.softSprite,
-          px - size / 2,
-          f.y - size / 2,
-          size,
-          size
-        );
-      }
+      bgCtx.globalAlpha = f.alpha;
+      const half = f.size * 0.5;
+      bgCtx.drawImage(softSprite, f.x - pX * f.parallax - half, f.y - half, f.size, f.size);
     }
-    this.bgCtx.globalAlpha = 1;
-    this.fgCtx.globalAlpha = 1;
+
+    // 2. Background 3D crystals (direct setTransform = zero save/restore overhead)
+    const crystals = this.bgCrystals;
+    const crystalSprite = this.crystalSprite;
+    for (let i = 0; i < crystals.length; i++) {
+      const f = crystals[i];
+      if (!reduce) {
+        f.y += f.fallBase * fallStep;
+        f.x += (wind * f.windMul + Math.sin(t * f.swaySpeed + f.phase) * f.swayAmp * 0.42) * driftStep;
+        f.rot += f.rotSpeed * step;
+        f.tumble += f.tumbleSpeed * step;
+        if (f.y > h + 44) { f.y = -34; f.x = Math.random() * (w + 120) - 80; }
+        if (f.x > w + 52) f.x = -40;
+        if (f.x < -90) f.x = w + 40;
+      }
+      const px = f.x - pX * f.parallax;
+      const cos = Math.cos(f.rot);
+      const sin = Math.sin(f.rot);
+      const sx = Math.max(0.3, Math.abs(Math.cos(f.tumble)));
+      bgCtx.globalAlpha = f.alpha;
+      bgCtx.setTransform(cos * sx * dpr, sin * sx * dpr, -sin * dpr, cos * dpr, px * dpr, f.y * dpr);
+      const half = f.size * 0.5;
+      bgCtx.drawImage(crystalSprite, -half, -half, f.size, f.size);
+    }
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bgCtx.globalAlpha = 1;
+
+    // 3. Foreground bokeh snow (branch-free, zero save/restore)
+    const bokeh = this.fgBokeh;
+    const bokehSprite = this.bokehSprite;
+    for (let i = 0; i < bokeh.length; i++) {
+      const f = bokeh[i];
+      if (!reduce) {
+        f.y += f.fallBase * fallStep;
+        f.x += (wind * f.windMul + Math.sin(t * f.swaySpeed + f.phase) * f.swayAmp * 0.42) * driftStep;
+        if (f.y > h + 44) { f.y = -34; f.x = Math.random() * (w + 120) - 80; }
+        if (f.x > w + 52) f.x = -40;
+        if (f.x < -90) f.x = w + 40;
+      }
+      fgCtx.globalAlpha = f.alpha;
+      const half = f.size * 0.5;
+      fgCtx.drawImage(bokehSprite, f.x - pX * f.parallax - half, f.y - half, f.size, f.size);
+    }
+    fgCtx.globalAlpha = 1;
   }
 }
 
@@ -1278,13 +1358,50 @@ class FireworksEngine {
     this.showActive = false;
     this.showTimers = [];
     this.periodicInterval = null;
-    this.maxSparks = window.innerWidth < 680 ? 540 : 880;
+    this.isMobile = window.innerWidth < 680;
+    this.dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+    this.maxSparks = this.isMobile ? 460 : 820;
     this.idleFrames = 0;
+    this.rafId = null;
+    this.lastFrame = 0;
+    this.resizeTimer = null;
+    this.bucketCache = new Map();
 
     this.flashSprite = this.createGlowSprite(256, [255, 224, 152]);
-    this.resize();
-    window.addEventListener("resize", () => this.resize());
-    this.loop();
+    this.resize(true);
+    window.addEventListener(
+      "resize",
+      () => {
+        clearTimeout(this.resizeTimer);
+        this.resizeTimer = setTimeout(() => this.resize(false), 120);
+      },
+      { passive: true }
+    );
+  }
+
+  ensureLoop() {
+    if (this.rafId !== null) return;
+    this.lastFrame = 0;
+    this.idleFrames = 0;
+    this.rafId = requestAnimationFrame((t) => this.loop(t));
+  }
+
+  getColorBuckets(c1, c2) {
+    const key = `${c1[0]},${c1[1]},${c1[2]}|${c2[0]},${c2[1]},${c2[2]}`;
+    let buckets = this.bucketCache.get(key);
+    if (buckets) return buckets;
+    buckets = [];
+    const steps = 4;
+    for (let i = 0; i < steps; i++) {
+      const prog = (i + 0.5) / steps;
+      const alpha = Math.max(0.14, 1 - prog * prog);
+      const r = (c1[0] + (c2[0] - c1[0]) * prog) | 0;
+      const g = (c1[1] + (c2[1] - c1[1]) * prog) | 0;
+      const b = (c1[2] + (c2[2] - c1[2]) * prog) | 0;
+      buckets.push(`rgba(${r},${g},${b},${alpha.toFixed(2)})`);
+    }
+    this.bucketCache.set(key, buckets);
+    return buckets;
   }
 
   createGlowSprite(size, [r, g, b]) {
@@ -1302,15 +1419,22 @@ class FireworksEngine {
     return c;
   }
 
-  resize() {
+  resize(force = false) {
     if (!this.canvas || !this.ctx) return;
-    const isMobile = window.innerWidth < 680;
-    const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
-    this.canvas.width = Math.floor(this.width * dpr);
-    this.canvas.height = Math.floor(this.height * dpr);
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const newW = window.innerWidth;
+    const newH = window.innerHeight;
+    const nextMobile = newW < 680;
+    if (!force && nextMobile && newW === this.width && Math.abs(newH - this.height) < 120) {
+      return;
+    }
+    this.isMobile = nextMobile;
+    this.dpr = nextMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+    this.maxSparks = nextMobile ? 460 : 820;
+    this.width = newW;
+    this.height = newH;
+    this.canvas.width = Math.floor(newW * this.dpr);
+    this.canvas.height = Math.floor(newH * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 
   pickPalette(type) {
@@ -1378,6 +1502,7 @@ class FireworksEngine {
       scale,
     });
     this.audio.playLaunch();
+    this.ensureLoop();
   }
 
   launchFanSalvo(count = 3, centerY = 0.22) {
@@ -1412,6 +1537,7 @@ class FireworksEngine {
 
     const addSpark = (s) => {
       if (this.sparks.length >= this.maxSparks) return;
+      s.buckets = this.getColorBuckets(s.c1, s.c2);
       this.sparks.push(s);
     };
 
@@ -1620,9 +1746,20 @@ class FireworksEngine {
     }
   }
 
-  loop() {
-    requestAnimationFrame(() => this.loop());
-    if (document.hidden || !this.ctx) return;
+  loop(now = 0) {
+    if (document.hidden || !this.ctx) {
+      this.rafId = requestAnimationFrame((t) => this.loop(t));
+      return;
+    }
+
+    // 60fps cap for consistent speed & lower GPU cost on 120Hz/144Hz screens
+    if (this.lastFrame && now - this.lastFrame < 15.2) {
+      this.rafId = requestAnimationFrame((t) => this.loop(t));
+      return;
+    }
+    const dt = this.lastFrame ? now - this.lastFrame : 16.6667;
+    this.lastFrame = now;
+    const step = Math.min(2, dt / 16.6667);
 
     const ctx = this.ctx;
     const active = this.rockets.length > 0 || this.sparks.length > 0;
@@ -1636,9 +1773,11 @@ class FireworksEngine {
         ctx.fillRect(0, 0, this.width, this.height);
         ctx.restore();
         this.idleFrames += 1;
-      } else if (this.idleFrames === 40) {
+        this.rafId = requestAnimationFrame((t) => this.loop(t));
+      } else {
         ctx.clearRect(0, 0, this.width, this.height);
-        this.idleFrames += 1;
+        // Demand-driven stop: 0% CPU/GPU when no fireworks are active!
+        this.rafId = null;
       }
       return;
     }
@@ -1656,51 +1795,59 @@ class FireworksEngine {
     ctx.globalCompositeOperation = "lighter";
     ctx.lineCap = "round";
 
-    // Rockets
-    for (let i = this.rockets.length - 1; i >= 0; i--) {
-      const rk = this.rockets[i];
-      rk.px = rk.x;
-      rk.py = rk.y;
-      rk.x += rk.vx;
-      rk.y += rk.vy;
-      rk.vy += rk.gravity;
-      rk.age += 1;
-
+    // Batch all rockets into one stroke call (O(1) swap-pop on detonation)
+    const rockets = this.rockets;
+    if (rockets.length > 0) {
       ctx.strokeStyle = "rgba(255, 224, 152, 0.9)";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(rk.px, rk.py);
-      ctx.lineTo(rk.x, rk.y);
-      ctx.stroke();
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const rk = rockets[i];
+        rk.px = rk.x;
+        rk.py = rk.y;
+        rk.x += rk.vx * step;
+        rk.y += rk.vy * step;
+        rk.vy += rk.gravity * step;
+        rk.age += step;
 
-      if (rk.age >= rk.maxAge) {
-        this.explode(rk.x, rk.y, rk.type, rk.scale);
-        this.rockets.splice(i, 1);
+        ctx.moveTo(rk.px, rk.py);
+        ctx.lineTo(rk.x, rk.y);
+
+        if (rk.age >= rk.maxAge) {
+          this.explode(rk.x, rk.y, rk.type, rk.scale);
+          rockets[i] = rockets[rockets.length - 1];
+          rockets.pop();
+        }
       }
+      ctx.stroke();
     }
 
-    // Sparks (1 fast line stroke + tiny white-hot tip per spark)
-    for (let i = this.sparks.length - 1; i >= 0; i--) {
-      const sp = this.sparks[i];
+    // Sparks (O(1) swap-pop + precomputed color buckets = zero rgba() allocations/frame!)
+    const sparks = this.sparks;
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
       sp.px = sp.x;
       sp.py = sp.y;
-      sp.x += sp.vx;
-      sp.y += sp.vy;
-      sp.vx *= sp.drag;
-      sp.vy = sp.vy * sp.drag + sp.gravity;
-      sp.life += 1;
+      sp.x += sp.vx * step;
+      sp.y += sp.vy * step;
+      const dragPow = step === 1 ? sp.drag : Math.pow(sp.drag, step);
+      sp.vx *= dragPow;
+      sp.vy = sp.vy * dragPow + sp.gravity * step;
+      sp.life += step;
 
       if (sp.splitAt > 0 && sp.life >= sp.splitAt) {
+        const subBuckets = this.getColorBuckets(sp.c2, [255, 168, 98]);
         for (let k = 0; k < 8; k++) {
-          if (this.sparks.length >= this.maxSparks) break;
+          if (sparks.length >= this.maxSparks) break;
           const a = (Math.PI * 2 * k) / 8 + (Math.random() - 0.5) * 0.2;
           const spd = 2.0 + Math.random() * 1.4;
-          this.sparks.push({
+          sparks.push({
             x: sp.x, y: sp.y, px: sp.x, py: sp.y,
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
             c1: sp.c2,
             c2: [255, 168, 98],
+            buckets: subBuckets,
             drag: 0.94,
             gravity: 0.08,
             life: 0,
@@ -1710,22 +1857,22 @@ class FireworksEngine {
             splitAt: 0,
           });
         }
-        this.sparks.splice(i, 1);
+        sparks[i] = sparks[sparks.length - 1];
+        sparks.pop();
         continue;
       }
 
       const prog = sp.life / sp.maxLife;
       if (prog >= 1) {
-        this.sparks.splice(i, 1);
+        sparks[i] = sparks[sparks.length - 1];
+        sparks.pop();
         continue;
       }
 
-      const alpha = (1 - prog * prog) * (sp.strobe && Math.random() < 0.3 ? 0.24 : 1);
-      const r = (sp.c1[0] + (sp.c2[0] - sp.c1[0]) * prog) | 0;
-      const g = (sp.c1[1] + (sp.c2[1] - sp.c1[1]) * prog) | 0;
-      const b = (sp.c1[2] + (sp.c2[2] - sp.c1[2]) * prog) | 0;
+      if (sp.strobe && Math.random() < 0.28) continue;
 
-      ctx.strokeStyle = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+      const bIdx = Math.min(3, (prog * 4) | 0);
+      ctx.strokeStyle = sp.buckets[bIdx];
       ctx.lineWidth = Math.max(1.0, sp.size * (1 - prog * 0.45));
       ctx.beginPath();
       ctx.moveTo(sp.px, sp.py);
@@ -1734,6 +1881,7 @@ class FireworksEngine {
     }
 
     ctx.restore();
+    this.rafId = requestAnimationFrame((t) => this.loop(t));
   }
 }
 
@@ -2002,6 +2150,7 @@ const APP = {
   nameGateOpen: false,
   pendingRitual: false,
   lastDateText: "",
+  lastRenderedSec: -1,
   tickInterval: null,
   ritualTimers: [],
   wishIdx: 0,
@@ -2417,6 +2566,9 @@ function getCurrent2027Date() {
 
 function updateLive2027Clock(animate = true) {
   const d = getCurrent2027Date();
+  const secKey = Math.floor(d.getTime() / 1000);
+  if (animate && secKey === APP.lastRenderedSec) return;
+  APP.lastRenderedSec = secKey;
   els.daysWrap?.classList.add("is-hidden");
   els.colonDays?.classList.add("is-hidden");
   flapHours.setValue(pad2(d.getHours()), animate);
@@ -2461,6 +2613,7 @@ function triggerNewYear(instant = false) {
   if (APP.arrived) return;
   APP.arrived = true;
   APP.celebrateStartedAt = Date.now();
+  APP.lastRenderedSec = -1;
   if (APP.tickInterval) {
     clearInterval(APP.tickInterval);
     APP.tickInterval = null;
@@ -2521,6 +2674,8 @@ function updateClock() {
   }
 
   const totalSec = Math.ceil(remaining / 1000);
+  if (totalSec === APP.lastRenderedSec) return;
+  APP.lastRenderedSec = totalSec;
   const days = Math.floor(totalSec / 86400);
   const hours = Math.floor((totalSec % 86400) / 3600);
   const minutes = Math.floor((totalSec % 3600) / 60);
@@ -2542,6 +2697,7 @@ function setMode(nextMode, previewSec = 5) {
   APP.arrived = false;
   APP.pendingRitual = false;
   APP.lastDateText = "";
+  APP.lastRenderedSec = -1;
   if (APP.tickInterval) clearInterval(APP.tickInterval);
   closeRitualOverlay();
   fireworks.stopShow();
