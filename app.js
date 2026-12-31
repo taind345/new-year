@@ -223,7 +223,6 @@ class AudioDirector {
     if (!this.onStatusChange) return;
     let label = "Nhạc Giáng Sinh";
     if (this.muted) label = "Đã tắt tiếng";
-    else if (this.awaitingGesture) label = "Chạm mở nhạc";
     else if (this.phase === "newyear") label = "Happy New Year";
     this.onStatusChange({
       playing: this.playing && !this.muted,
@@ -595,8 +594,23 @@ class AudioDirector {
     }
   }
 
-  async startChristmas() {
-    this.stopChristmas(180);
+  beginChristmasPlayback() {
+    if (this.playing && this.phase === "christmas") return true;
+    const sessionId = ++this.xmasSessionId;
+    this.playing = true;
+    this.awaitingGesture = false;
+    this.scheduleNextXmasSong(sessionId);
+    this.emit();
+    return true;
+  }
+
+  startChristmas(forceRestart = false) {
+    if (forceRestart) {
+      this.stopChristmas(180);
+    } else if (this.playing && this.phase === "christmas") {
+      return Promise.resolve(true);
+    }
+
     this.phase = "christmas";
 
     if (this.nyFadeTimer) {
@@ -611,92 +625,151 @@ class AudioDirector {
     if (this.muted) {
       this.playing = false;
       this.emit();
-      return false;
+      return Promise.resolve(false);
     }
 
     if (this.xmasAudioEl) {
-      try {
-        await this.xmasAudioEl.play();
-        this.fadeVolume(this.xmasAudioEl, 0, 0.72, 650);
-        this.playing = true;
-        this.awaitingGesture = false;
-        this.emit();
-        return true;
-      } catch {
-        this.playing = false;
-        this.awaitingGesture = true;
-        this.emit();
-        return false;
+      const p = this.xmasAudioEl.play();
+      if (p && typeof p.then === "function") {
+        return p
+          .then(() => {
+            this.fadeVolume(this.xmasAudioEl, 0, 0.72, 650);
+            this.playing = true;
+            this.awaitingGesture = false;
+            this.emit();
+            return true;
+          })
+          .catch(() => {
+            this.playing = false;
+            this.awaitingGesture = true;
+            this.emit();
+            return false;
+          });
       }
-    }
-
-    const ctx = this.ensureContext();
-    if (!ctx) return false;
-    try {
-      await ctx.resume();
-    } catch {
-      // blocked until gesture
-    }
-
-    if (ctx.state !== "running") {
-      this.playing = false;
-      this.awaitingGesture = true;
+      this.playing = true;
+      this.awaitingGesture = false;
       this.emit();
-      return false;
+      return Promise.resolve(true);
     }
 
-    const sessionId = ++this.xmasSessionId;
-    this.playing = true;
-    this.awaitingGesture = false;
-    this.scheduleNextXmasSong(sessionId);
+    // IMPORTANT: call ensureContext() + ctx.resume() synchronously inside user gesture
+    const ctx = this.ensureContext();
+    if (!ctx) return Promise.resolve(false);
+
+    if (ctx.state === "running") {
+      return Promise.resolve(this.beginChristmasPlayback());
+    }
+
+    const resumePromise = ctx.resume();
+    if (resumePromise && typeof resumePromise.then === "function") {
+      return resumePromise
+        .then(() => {
+          if (ctx.state === "running") {
+            return this.beginChristmasPlayback();
+          }
+          this.playing = false;
+          this.awaitingGesture = true;
+          this.emit();
+          return false;
+        })
+        .catch(() => {
+          this.playing = false;
+          this.awaitingGesture = true;
+          this.emit();
+          return false;
+        });
+    }
+
+    this.playing = false;
+    this.awaitingGesture = true;
     this.emit();
-    return true;
+    return Promise.resolve(false);
   }
 
-  async switchToNewYear() {
+  switchToNewYear() {
     this.phase = "newyear";
     this.stopChristmas(700);
 
     if (this.muted) {
       this.playing = false;
       this.emit();
-      return false;
+      return Promise.resolve(false);
     }
 
     if (this.nyAudioEl && !this.nyAudioFailed) {
-      try {
-        await this.seekAudio(this.nyAudioEl, this.nyStartSec);
-        await this.nyAudioEl.play();
-        this.fadeVolume(this.nyAudioEl, 0, 0.88, 700);
-        this.playing = true;
-        this.awaitingGesture = false;
-        this.emit();
-        return true;
-      } catch (err) {
-        if (err && err.name === "NotAllowedError") {
-          this.playing = false;
-          this.awaitingGesture = true;
-          this.emit();
-          return false;
+      // Call play() synchronously when metadata is ready to preserve user gesture!
+      if (this.nyAudioEl.readyState >= 1) {
+        try {
+          const max = Number.isFinite(this.nyAudioEl.duration)
+            ? Math.max(0, this.nyAudioEl.duration - 1)
+            : this.nyStartSec;
+          this.nyAudioEl.currentTime = Math.min(this.nyStartSec, max);
+        } catch {
+          // ignore
         }
-        this.nyAudioFailed = true;
+        return this.nyAudioEl
+          .play()
+          .then(() => {
+            this.fadeVolume(this.nyAudioEl, 0, 0.88, 700);
+            this.playing = true;
+            this.awaitingGesture = false;
+            this.emit();
+            return true;
+          })
+          .catch((err) => {
+            if (err && err.name === "NotAllowedError") {
+              this.playing = false;
+              this.awaitingGesture = true;
+              this.emit();
+              return false;
+            }
+            this.nyAudioFailed = true;
+            this.playing = false;
+            this.emit();
+            return false;
+          });
       }
+
+      // Not buffered yet: seek once metadata loads then start
+      return this.seekAudio(this.nyAudioEl, this.nyStartSec).then(() =>
+        this.nyAudioEl
+          .play()
+          .then(() => {
+            this.fadeVolume(this.nyAudioEl, 0, 0.88, 700);
+            this.playing = true;
+            this.awaitingGesture = false;
+            this.emit();
+            return true;
+          })
+          .catch((err) => {
+            if (err && err.name === "NotAllowedError") {
+              this.playing = false;
+              this.awaitingGesture = true;
+              this.emit();
+              return false;
+            }
+            this.nyAudioFailed = true;
+            this.playing = false;
+            this.emit();
+            return false;
+          })
+      );
     }
 
     this.playing = false;
     this.emit();
-    return false;
+    return Promise.resolve(false);
   }
 
-  async tryAutoplay() {
+  tryAutoplay() {
     if (this.phase === "newyear") return this.switchToNewYear();
-    return this.startChristmas();
+    return this.startChristmas(false);
   }
 
-  async unlockFromGesture() {
-    if (this.muted) return;
-    if (this.playing && !this.awaitingGesture) return;
-    await this.tryAutoplay();
+  unlockFromGesture() {
+    if (this.muted) return Promise.resolve(false);
+    if (this.playing && !this.awaitingGesture) return Promise.resolve(true);
+    return this.tryAutoplay();
   }
 
   toggleMute() {
@@ -1751,110 +1824,6 @@ async function exportGreetingCardPNG() {
   downloadCanvasPNG(c, "happy-new-year-2027.png", "Đã lưu thiệp happy-new-year-2027.png");
 }
 
-async function exportRecapPNG() {
-  if (document.fonts && document.fonts.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // ignore
-    }
-  }
-
-  const W = 1080;
-  const H = 1440;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext("2d");
-
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#050914");
-  bg.addColorStop(0.5, "#0e172c");
-  bg.addColorStop(1, "#060b16");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  const glow = ctx.createRadialGradient(W / 2, 220, 40, W / 2, 220, 520);
-  glow.addColorStop(0, "rgba(245, 210, 135, 0.16)");
-  glow.addColorStop(1, "rgba(245, 210, 135, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle gold-bordered inner glass panel
-  const sx = 52;
-  const sy = 48;
-  const sw = W - 104;
-  const sh = H - 96;
-  ctx.fillStyle = "rgba(15, 23, 44, 0.88)";
-  ctx.strokeStyle = "rgba(245, 210, 135, 0.36)";
-  ctx.lineWidth = 2.5;
-  roundRectPath(ctx, sx, sy, sw, sh, 36);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f5d287";
-  ctx.font = '600 22px "Space Grotesk", sans-serif';
-  ctx.fillText(CONFIG.recapBadge, W / 2, sy + 76);
-
-  ctx.fillStyle = "#f7f4ec";
-  ctx.font = '600 68px "Cormorant Garamond", serif';
-  ctx.fillText("Năm nay tớ đã...", W / 2, sy + 148);
-
-  const colW = (sw - 124) / 2;
-  const startY = sy + 230;
-  const rowStep = 72;
-
-  CONFIG.recapItems.forEach((label, idx) => {
-    const col = idx < 14 ? 0 : 1;
-    const row = idx % 14;
-    const x = sx + 48 + col * (colW + 28);
-    const y = startY + row * rowStep;
-    const checked = APP.recapChecked.has(idx);
-
-    ctx.beginPath();
-    ctx.arc(x + 20, y + 6, 19, 0, Math.PI * 2);
-    ctx.fillStyle = checked ? "#f0c975" : "rgba(6, 10, 20, 0.55)";
-    ctx.fill();
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = checked ? "#ffe6a8" : "rgba(245, 210, 135, 0.45)";
-    ctx.stroke();
-
-    if (checked) {
-      ctx.strokeStyle = "#121622";
-      ctx.lineWidth = 3.8;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(x + 11, y + 6);
-      ctx.lineTo(x + 18, y + 13);
-      ctx.lineTo(x + 30, y - 1);
-      ctx.stroke();
-    }
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = checked ? "#fff7e4" : "rgba(232, 228, 218, 0.82)";
-    ctx.font = '500 24px "Be Vietnam Pro", sans-serif';
-    const lines = wrapText(ctx, label, colW - 54);
-    if (lines.length === 1) ctx.fillText(lines[0], x + 50, y + 14);
-    else {
-      ctx.fillText(lines[0], x + 50, y + 2);
-      ctx.fillText(lines[1], x + 50, y + 30);
-    }
-  });
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f5d287";
-  ctx.font = '600 24px "Space Grotesk", sans-serif';
-  ctx.fillText(
-    `${APP.recapChecked.size}/${CONFIG.recapItems.length}${APP.toName ? ` • ${APP.toName}` : ""} • 2026 — 2027`,
-    W / 2,
-    sy + sh - 52
-  );
-
-  downloadCanvasPNG(c, "nam-nay-to-da-2026.png", "Đã lưu ảnh nam-nay-to-da-2026.png");
-}
-
 /* ==========================================================================
    State, DOM & Midnight Ritual Controller
    ========================================================================== */
@@ -1899,9 +1868,7 @@ const els = {
   recapScore: document.getElementById("recapScore"),
   recapGrid: document.getElementById("recapGrid"),
   recapMood: document.getElementById("recapMood"),
-  recapSavedBadge: document.getElementById("recapSavedBadge"),
   saveRecapBtn: document.getElementById("saveRecapBtn"),
-  downloadRecapPngBtn: document.getElementById("downloadRecapPngBtn"),
   resetRecapBtn: document.getElementById("resetRecapBtn"),
   ritualOverlay: document.getElementById("ritualOverlay"),
   tearStage: document.getElementById("tearStage"),
@@ -2390,7 +2357,7 @@ function wirePreviewDock() {
 
   byId("btnTestXmas")?.addEventListener("click", () => {
     audio.muted = false;
-    audio.startChristmas();
+    audio.startChristmas(true);
     showToast("Đang phát nhạc nền Giáng Sinh");
   });
 
@@ -2467,10 +2434,27 @@ function init() {
     audio.unlockFromGesture();
   });
 
-  // Auto-unlock audio cleanly on first gesture if browser held autoplay
-  const unlock = () => audio.unlockFromGesture();
-  ["pointerdown", "touchstart", "click", "keydown"].forEach((evt) => {
-    window.addEventListener(evt, unlock, { passive: true, once: true });
+  // Persistent gesture unlock listeners: keep listening until playback actually succeeds
+  const gestureEvents = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+  const tryUnlock = () => {
+    if (audio.muted) {
+      cleanupUnlock();
+      return;
+    }
+    const result = audio.unlockFromGesture();
+    if (result && typeof result.then === "function") {
+      result.then((started) => {
+        if (started) cleanupUnlock();
+      });
+    }
+  };
+  const cleanupUnlock = () => {
+    gestureEvents.forEach((evt) =>
+      window.removeEventListener(evt, tryUnlock, true)
+    );
+  };
+  gestureEvents.forEach((evt) => {
+    window.addEventListener(evt, tryUnlock, { passive: true, capture: true });
   });
 
   els.audioToggle.addEventListener("click", (e) => {
@@ -2529,24 +2513,12 @@ function init() {
   els.saveRecapBtn?.addEventListener("click", () => {
     audio.playPenTick(true);
     safeSetStorage(STORAGE_KEY_RECAP, Array.from(APP.recapChecked));
-    if (els.recapSavedBadge) {
-      els.recapSavedBadge.textContent = `✓ Đã lưu ${APP.recapChecked.size}/${CONFIG.recapItems.length} mục trên trình duyệt`;
-      els.recapSavedBadge.classList.add("is-saved");
-    }
-    showToast("Đã lưu bảng Năm nay tớ đã... trên trình duyệt!");
-  });
-
-  els.downloadRecapPngBtn.addEventListener("click", () => {
-    exportRecapPNG();
+    showToast("Đã lưu bảng Năm nay tớ đã...!");
   });
 
   els.resetRecapBtn.addEventListener("click", () => {
     APP.recapChecked.clear();
     safeSetStorage(STORAGE_KEY_RECAP, []);
-    if (els.recapSavedBadge) {
-      els.recapSavedBadge.textContent = "Tự động lưu trên trình duyệt";
-      els.recapSavedBadge.classList.remove("is-saved");
-    }
     renderRecapChecklist();
     showToast("Đã xóa toàn bộ dấu tick");
   });
