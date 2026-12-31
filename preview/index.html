@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="vi" data-celebrate="false" data-route="preview">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Preview • 2026 — 2027</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#050812" />
+
+    <!-- Fonts hỗ trợ tiếng Việt đầy đủ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <!-- Bầu trời đêm mùa đông & tuyết 3D tầng sau -->
+    <div class="scene-bg" aria-hidden="true">
+      <div class="sky-gradient"></div>
+      <div class="moon-glow"></div>
+      <div class="horizon-glow"></div>
+      <div class="stars-layer" id="starsLayer"></div>
+      <canvas id="snowBgCanvas"></canvas>
+      <div class="vignette"></div>
+    </div>
+
+    <!-- Pháo hoa chân thật 60fps & tuyết bokeh tiền cảnh -->
+    <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
+    <canvas id="snowFgCanvas" aria-hidden="true"></canvas>
+
+    <!-- Thanh trên cùng tối giản -->
+    <nav class="top-nav" aria-label="Điều khiển">
+      <a href="../" class="nav-mark nav-mark--link">2026 — 2027 • PREVIEW</a>
+
+      <button
+        id="audioToggle"
+        type="button"
+        class="glass-pill glass-pill--audio"
+        aria-pressed="true"
+      >
+        <span class="wave-mini" id="audioWave" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span id="audioLabel">Chạm mở nhạc</span>
+      </button>
+    </nav>
+
+    <div class="page-shell page-shell--preview">
+      <!-- Màn 1: Không gian đếm ngược & lời chào năm mới -->
+      <section class="hero-stage" id="heroStage" aria-label="Đếm ngược năm mới 2027">
+        <div class="hero-inner" id="heroInner">
+          <p class="hero-eyebrow" id="heroEyebrow">ĐẾM NGƯỢC SANG NĂM MỚI</p>
+
+          <h1 class="hero-title" id="heroTitle">
+            Chờ khoảnh khắc <em>2027</em>
+          </h1>
+
+          <div class="clock-deck" id="clockDeck" role="timer" aria-live="off">
+            <div class="flap-group is-hidden" id="flap-days-wrap">
+              <div class="flap-pair" id="flap-days"></div>
+              <span class="flap-label">Ngày</span>
+            </div>
+
+            <div class="flap-sep is-hidden" id="colon-days" aria-hidden="true">
+              <span></span><span></span>
+            </div>
+
+            <div class="flap-group">
+              <div class="flap-pair" id="flap-hours"></div>
+              <span class="flap-label">Giờ</span>
+            </div>
+
+            <div class="flap-sep" aria-hidden="true">
+              <span></span><span></span>
+            </div>
+
+            <div class="flap-group">
+              <div class="flap-pair" id="flap-minutes"></div>
+              <span class="flap-label">Phút</span>
+            </div>
+
+            <div class="flap-sep" aria-hidden="true">
+              <span></span><span></span>
+            </div>
+
+            <div class="flap-group">
+              <div class="flap-pair" id="flap-seconds"></div>
+              <span class="flap-label">Giây</span>
+            </div>
+          </div>
+
+          <p class="hero-sub" id="heroSub">00:00 • 01/01/2027</p>
+
+          <p class="hero-message is-hidden" id="heroMessage"></p>
+
+          <div class="hero-celebrate-actions is-hidden" id="celebrateActions">
+            <button
+              id="fireworkBurstBtn"
+              type="button"
+              class="glass-pill glass-pill--warm"
+            >
+              Bắn thêm pháo hoa
+            </button>
+            <button id="replayWishesBtn" type="button" class="glass-pill">
+              Đọc lại lời chúc
+            </button>
+            <button id="downloadCardBtn" type="button" class="glass-pill">
+              Lưu thiệp 2027
+            </button>
+          </div>
+        </div>
+
+        <a href="#recapSection" class="scroll-cue" id="scrollCue">
+          Năm nay tớ đã... ↓
+        </a>
+      </section>
+
+      <!-- Màn 2: Thẻ "Năm nay tớ đã..." đồng bộ tông đêm mùa đông & vàng champagne -->
+      <section
+        class="recap-section"
+        id="recapSection"
+        aria-label="Bảng tổng kết Năm nay tớ đã..."
+      >
+        <div class="recap-card">
+          <div class="recap-sheet">
+            <div class="recap-glow-orb" aria-hidden="true"></div>
+
+            <svg
+              class="recap-ornament ornament-tl"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <g
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              >
+                <path d="M32 10v44M10 32h44M16.5 16.5l31 31M47.5 16.5l-31 31" />
+                <path d="M32 17l-4-4M32 17l4-4M32 47l-4 4M32 47l4 4" />
+                <path d="M17 32l-4-4M17 32l-4 4M47 32l4-4M47 32l4 4" />
+              </g>
+              <circle cx="32" cy="32" r="2.6" fill="currentColor" />
+            </svg>
+
+            <svg
+              class="recap-ornament ornament-tr"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <path
+                d="M40 16a18 18 0 1 0 10 30 14 14 0 1 1-10-30z"
+                fill="currentColor"
+                opacity="0.88"
+              />
+              <path
+                d="M46 15l1.4 3.6L51 20l-3.6 1.4L46 25l-1.4-3.6L41 20l3.6-1.4z"
+                fill="currentColor"
+              />
+            </svg>
+
+            <svg
+              class="recap-ornament ornament-bl"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <path
+                d="M28 18l2.5 8.5L39 29l-8.5 2.5L28 40l-2.5-8.5L17 29l8.5-2.5z"
+                fill="currentColor"
+                opacity="0.85"
+              />
+              <path
+                d="M44 36l1.3 4.2L49.5 42l-4.2 1.3L44 47.5l-1.3-4.2L38.5 42l4.2-1.3z"
+                fill="currentColor"
+                opacity="0.55"
+              />
+            </svg>
+
+            <svg
+              class="recap-ornament ornament-br"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <g
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              >
+                <circle cx="32" cy="32" r="14" stroke-dasharray="3 5" opacity="0.7" />
+                <path d="M32 10l2.2 6.8L41 19l-6.8 2.2L32 28l-2.2-6.8L23 19l6.8-2.2z" fill="currentColor" stroke="none" />
+              </g>
+            </svg>
+
+            <div class="recap-head">
+              <span class="recap-kicker" id="recapBadge">2026 RECAP</span>
+              <h2 class="recap-title">Năm nay tớ đã...</h2>
+              <div class="recap-progress-wrap">
+                <div class="recap-progress-bar">
+                  <div class="recap-progress-fill" id="recapProgressFill"></div>
+                </div>
+                <span class="recap-score" id="recapScore">0/28</span>
+              </div>
+            </div>
+
+            <div class="recap-grid" id="recapGrid"></div>
+
+            <div class="recap-footer">
+              <p class="recap-mood" id="recapMood">
+                Chạm vào từng vòng tròn để đánh dấu những kỷ niệm năm 2026 nhé.
+              </p>
+              <div class="recap-actions">
+                <button
+                  type="button"
+                  id="downloadRecapPngBtn"
+                  class="recap-btn-primary"
+                >
+                  Lưu ảnh kỷ niệm
+                </button>
+                <button
+                  type="button"
+                  id="resetRecapBtn"
+                  class="recap-btn-secondary"
+                >
+                  Xóa tick
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Nghi thức 00:00 -->
+    <div
+      class="ritual-overlay is-hidden"
+      id="ritualOverlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Khép lại 2026 và lời chúc 2027"
+    >
+      <div class="ritual-backdrop"></div>
+
+      <div class="tear-stage is-hidden" id="tearStage">
+        <div class="tear-half tear-half--left" id="tearHalfLeft"></div>
+        <div class="tear-half tear-half--right" id="tearHalfRight"></div>
+        <span class="tear-seam-spark" id="tearSeamSpark" aria-hidden="true"></span>
+      </div>
+
+      <div class="wish-deck is-hidden" id="wishDeck">
+        <div class="wish-card" id="wishCard">
+          <div class="wish-top">
+            <span class="wish-step" id="wishStep">01 / 06</span>
+            <span class="wish-tag" id="wishTag">CHÀO 2027</span>
+          </div>
+
+          <div class="wish-body">
+            <h3 class="wish-headline" id="wishHeadline"></h3>
+            <p class="wish-text" id="wishText"></p>
+          </div>
+
+          <div class="wish-dots" id="wishDots" aria-hidden="true"></div>
+
+          <div class="wish-actions" id="wishActions">
+            <button
+              type="button"
+              id="wishNextBtn"
+              class="wish-btn-primary"
+            >
+              Tiếp theo →
+            </button>
+
+            <div class="wish-final-actions is-hidden" id="wishFinalActions">
+              <button
+                type="button"
+                id="wishWatchBtn"
+                class="wish-btn-primary"
+              >
+                Ngắm pháo hoa
+              </button>
+              <div class="wish-final-sub">
+                <button
+                  type="button"
+                  id="wishSaveBtn"
+                  class="wish-btn-secondary"
+                >
+                  Lưu thiệp 2027
+                </button>
+                <button
+                  type="button"
+                  id="wishRestartBtn"
+                  class="wish-btn-secondary"
+                >
+                  Đọc lại
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thanh Test Dock chỉ xuất hiện ở route /preview/ -->
+    <aside class="preview-dock" id="previewDock" aria-label="Bảng test tính năng">
+      <button type="button" id="btnTest5s" class="dock-btn dock-btn--accent">
+        Test 5s
+      </button>
+      <button type="button" id="btnTestNow" class="dock-btn">
+        Ngay 00:00
+      </button>
+      <button type="button" id="btnTestXmas" class="dock-btn">
+        Nhạc Noel
+      </button>
+      <button type="button" id="btnTestAbba" class="dock-btn">
+        Happy New Year
+      </button>
+      <button type="button" id="btnTestFirework" class="dock-btn">
+        Pháo hoa
+      </button>
+      <button type="button" id="btnTestReset" class="dock-btn">
+        Reset
+      </button>
+    </aside>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      window.APP_BASE_PATH = "..";
+    </script>
+    <script src="../app.js" defer></script>
+  </body>
+</html>

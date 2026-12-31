@@ -1,19 +1,18 @@
 # 2026 — 2027 • New Year Countdown
 
-Trang đếm ngược giao thừa tối giản, sạch sẽ, không rối mắt:
-- **Bầu trời mùa đông & Tuyết 3D đa lớp**: tinh thể tuyết lục giác xoay lật 3D theo chiều sâu, gió lượn, parallax theo chuột và lớp bokeh tiền cảnh.
-- **Tự động phát nhạc nền Giáng Sinh** (*Silent Night* + *We Wish You a Merry Christmas* phối Felt Piano & Celesta với reverb phòng ấm), **đúng `00:00:00` chuyển mượt sang điệp khúc gốc *Happy New Year* (ABBA)** từ [happy-new-year.mp3](happy-new-year.mp3) (`00:46.8`).
-- **Pháo hoa hoành tráng chân thật lúc `00:00:00`**: 6 kiểu pháo (`willow`, `chrysanthemum`, `sapphire`, `palm`, `ring`, `crossette`), chớp sáng bầu trời, khói mờ, tàn lửa vàng rơi chậm và tiếng nổ tách lớp.
-- **Bảng tổng kết 2.5D "Năm nay tớ đã..." (đủ 28 mục, 2 cột)**: tick lưu tự động bằng `localStorage` và xuất ảnh PNG `1080 × 1440`.
+## Hai route riêng biệt
+- **Route chính (gửi bạn bè / crush):** `https://taind345.github.io/new-year/` — giao diện siêu sạch, không có nút test hay chi tiết thừa.
+- **Route test (kiểm tra trước):** `https://taind345.github.io/new-year/preview/` — có thanh Test Dock phía dưới để thử `Test 5s`, `Ngay 00:00`, `Nhạc Noel`, `Happy New Year`, `Pháo hoa` và `Reset`.
+
+## Điểm nổi bật
+- **Nhạc nền Giáng Sinh tự động phát** (*Silent Night* + *Jingle Bells* phối Felt Piano & Celesta với delay phòng ấm, không chồng nhạc). Đúng `00:00:00` tự động chuyển mượt sang điệp khúc gốc **ABBA — *Happy New Year*** ([happy-new-year.mp3](happy-new-year.mp3) tại `00:46.8`).
+- **Tuyết 3D đa lớp & Pháo hoa 60 FPS hoành tráng**: 6 kiểu pháo lớn (`kamuroWillow`, `doublePeony`, `sapphireHalo`, `goldenPalm`, `ring`, `crossetteStrobe`), tối ưu bằng `destination-out` trail giúp chạy mượt trên điện thoại lẫn máy tính.
+- **Bảng *"Năm nay tớ đã..."* (28 mục)** đồng bộ tông đêm mùa đông & vàng champagne, lưu tick `localStorage` và tải ảnh PNG `1080 × 1440`.
+- **Nghi thức 00:00**: tự kéo thẻ *"Năm nay tớ đã..."* lên giữa màn hình, **xé đôi 2.5D theo đường răng cưa** kèm tiếng xé giấy, rồi mở tập **6 lời chúc năm mới** (nhấn **`Tiếp theo →`** để sang từng câu).
 
 ## Cá nhân hóa nhanh
-Mở [app.js](app.js) và chỉnh phần `CONFIG` ở đầu file:
-- `toName`: tên người nhận (tùy chọn, hoặc thêm `?to=Ten` trên URL)
-- `message`: lời chúc hiện lên lúc `00:00:00`
-- `christmasMusicUrl`: để trống `""` để dùng nhạc Giáng Sinh Felt Piano tích hợp sẵn, hoặc thay bằng file MP3 Giáng Sinh của riêng bạn
-- `newYearMusicUrl` / `newYearStartSec`: đã trỏ sẵn tới `./happy-new-year.mp3` tại `46.8` giây (ngay đầu điệp khúc)
-
-## Deploy lên GitHub Pages
-1. Tạo repo Public trên GitHub và đẩy toàn bộ file (`index.html`, `style.css`, `app.js`, `happy-new-year.mp3`, `README.md`) lên nhánh `main`.
-2. Vào **Settings → Pages → Build and deployment**, chọn **Deploy from a branch** → **`main` / `(root)`** → **Save**.
-3. Đợi ~1 phút để nhận link live.
+Chỉnh object `CONFIG` ngay đầu file [app.js](app.js):
+- `toName`: tên người nhận (hoặc truyền `?to=Ten` trên URL)
+- `wishes`: 6 thẻ lời chúc sau khi xé nháp 2026
+- `christmasMusicUrl`: để trống `""` để dùng nhạc Giáng Sinh Felt Piano tích hợp sẵn, hoặc thay bằng file MP3 riêng
+- `newYearMusicUrl` / `newYearStartSec`: file `happy-new-year.mp3` @ `46.8` giây

@@ -1,32 +1,68 @@
 /* ==========================================================================
-   2026 — 2027 • Clean Winter Countdown
-   - Autoplay Christmas Felt-Piano & Celesta Medley (with stereo hall reverb)
-   - Smooth crossfade to ABBA "Happy New Year" Chorus at 00:00:00
-   - Dual-layer 3D Volumetric Snowfall
-   - Cinema-grade Grand Pyrotechnic Fireworks (6 authentic shell types)
-   - Interactive 2.5D "Năm nay tớ đã..." 28-item Recap Checklist
+   2026 — 2027 • Clean Midnight Winter Countdown
+   - Split routes: `/` (clean gift) and `/preview/` (test dock)
+   - Bug-free autoplay Christmas Felt-Piano & Celesta Medley (session-guarded)
+   - Smooth crossfade to ABBA "Happy New Year" MP3 @ 46.8s at 00:00:00
+   - Zero-lag 60fps Grand Cinema Fireworks (destination-out + 6 shell types)
+   - Midnight 00:00 Ritual: Card Pull-Up -> Paper Tear -> Next-to-Advance Wishes
+   - Cohesive Midnight-Gold "Năm nay tớ đã..." 28-item card + PNG export
    ========================================================================== */
 
+const BASE_PATH = (window.APP_BASE_PATH || ".").replace(/\/+$/, "");
+
 const CONFIG = {
-  // Tùy chọn tên người nhận (để trống "" để giữ lời chúc tự nhiên, hoặc truyền ?to=Ten)
+  // Tên người nhận (tùy chọn, hoặc truyền ?to=Ten trên URL)
   toName: "",
 
   // Đích đếm ngược (GMT+7)
   targetISO: "2027-01-01T00:00:00+07:00",
 
-  // Nhạc nền Giáng Sinh tùy chọn (ví dụ "./christmas.mp3").
-  // Để trống "" để dùng bản phối Felt Piano & Celesta Giáng Sinh (Silent Night + We Wish You a Merry Christmas).
+  // Nhạc nền Giáng Sinh tùy chọn (để trống "" để dùng bản phối Felt Piano Giáng Sinh sạch, không lỗi)
   christmasMusicUrl: "",
 
-  // Nhạc giao thừa lúc 00:00:00 (đã nối sẵn file ABBA gốc + tua đúng đoạn điệp khúc)
-  newYearMusicUrl: "./happy-new-year.mp3",
+  // Nhạc giao thừa lúc 00:00:00 (đúng đoạn điệp khúc ABBA gốc)
+  newYearMusicUrl: `${BASE_PATH}/happy-new-year.mp3`,
   newYearStartSec: 46.8,
 
-  // Lời nhắn hiện nhẹ nhàng lúc 00:00:00
+  // Lời nhắn ngắn gọn hiện sau nghi thức lời chúc
   message:
     "Chúc năm 2027 thật nhiều niềm vui, ít deadline, ngủ đủ giấc và mọi điều tốt đẹp đều ghé tới nhé.",
 
-  // Bảng "Năm nay tớ đã..."
+  // Chuỗi lời chúc hiện lần lượt sau khi xé nháp thẻ 2026 (bắt buộc nhấn Tiếp theo)
+  wishes: [
+    {
+      tag: "KHÉP LẠI 2026",
+      headline: "Xé nháp hết nhé",
+      text: "Mọi mệt mỏi, deadline hay những ngày hơi chông chênh của 2026 cứ để lại đây. Từ giây phút này mình bước sang trang giấy mới nhẹ tênh.",
+    },
+    {
+      tag: "CHÚC 01",
+      headline: "Ngủ ngon & đủ giấc",
+      text: "Mong năm 2027 bạn ít phải thức khuya chạy việc hơn, tối đặt lưng xuống là ngủ thẳng một giấc tới sáng.",
+    },
+    {
+      tag: "CHÚC 02",
+      headline: "Nhiều niềm vui nhỏ",
+      text: "Quán quen luôn còn bàn đẹp, ly nước gọi đúng vị ngọt, ra đường gặp đèn xanh và thời tiết dễ chịu vào đúng những ngày bạn cần đi chơi.",
+    },
+    {
+      tag: "CHÚC 03",
+      headline: "Công việc hanh thông",
+      text: "Mọi dự định bạn đang ấp ủ đều đi đúng hướng, gặp người dễ thương đồng hành và ví tiền lúc nào cũng rủng rỉnh hơn năm cũ.",
+    },
+    {
+      tag: "CHÚC 04",
+      headline: "Luôn giữ mood tốt",
+      text: "Nếu thỉnh thoảng có một ngày hơi mệt thì cũng không sao — cứ nghỉ một chút rồi lại vui vẻ, năng lượng như chính bạn vẫn thế nhé.",
+    },
+    {
+      tag: "CHÀO 2027",
+      headline: "Happy New Year 2027",
+      text: "Chúc bạn một năm mới rực rỡ, bình an và thật nhiều kỷ niệm đáng nhớ. Bây giờ thì ngước lên ngắm pháo hoa thôi!",
+    },
+  ],
+
+  // 28 mục "Năm nay tớ đã..." (14 cột trái + 14 cột phải)
   recapBadge: "2026 RECAP",
   recapItems: [
     "Thức trắng 24 giờ",
@@ -78,7 +114,7 @@ function safeSetStorage(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // ignore storage errors
+    // ignore
   }
 }
 
@@ -96,27 +132,26 @@ function parseUrlParams() {
   return {
     to: clean(p.get("to"), 28),
     msg: clean(p.get("msg"), 200),
-    demo: p.get("demo") === "1" || p.get("demo") === "true",
   };
 }
 
 /* ==========================================================================
-   Starfield Background (subtle twinkling winter stars)
+   Subtle Twinkling Stars
    ========================================================================== */
 function initStars() {
   const container = document.getElementById("starsLayer");
   if (!container) return;
-  const count = window.innerWidth < 680 ? 52 : 92;
+  const count = window.innerWidth < 680 ? 44 : 84;
   const frag = document.createDocumentFragment();
   for (let i = 0; i < count; i++) {
     const s = document.createElement("span");
     s.className = "star";
-    const size = 1 + Math.random() * 1.9;
+    const size = 1 + Math.random() * 1.8;
     s.style.width = `${size.toFixed(1)}px`;
     s.style.height = `${size.toFixed(1)}px`;
     s.style.left = `${(Math.random() * 100).toFixed(2)}%`;
     s.style.top = `${(Math.random() * 82).toFixed(2)}%`;
-    s.style.setProperty("--dur", `${(2.8 + Math.random() * 4.5).toFixed(1)}s`);
+    s.style.setProperty("--dur", `${(3 + Math.random() * 4.5).toFixed(1)}s`);
     s.style.setProperty("--delay", `${(Math.random() * 4).toFixed(1)}s`);
     frag.appendChild(s);
   }
@@ -124,23 +159,24 @@ function initStars() {
 }
 
 /* ==========================================================================
-   AudioDirector:
-   - Stereo Convolver Hall Reverb (warm, nostalgic studio piano sound)
-   - Autoplay Christmas Medley (Silent Night + We Wish You a Merry Christmas)
-   - Smooth crossfade to ABBA "Happy New Year" MP3 @ 46.8s at 00:00:00
-   - Layered pyrotechnic launch/boom/crackle SFX mixed gently beneath music
+   Bug-Free AudioDirector
+   - Monotonic session guard prevents overlapping Christmas loops
+   - Clean dual-tap stereo hall delay (zero harsh convolver artifacts)
+   - Felt Piano & Celesta Christmas medley: Silent Night + Jingle Bells
+   - Seamless crossfade to ABBA "Happy New Year" MP3 @ 46.8s at 00:00:00
+   - Synthesized paper-rip sound + balanced firework boom/crackle SFX
    ========================================================================== */
 class AudioDirector {
   constructor(onStatusChange) {
     this.onStatusChange = onStatusChange;
     this.ctx = null;
-    this.reverbNode = null;
     this.noiseBuffer = null;
     this.muted = false;
     this.phase = "christmas"; // "christmas" | "newyear"
     this.playing = false;
     this.awaitingGesture = false;
 
+    this.xmasSessionId = 0;
     this.xmasBus = null;
     this.xmasTimer = null;
     this.xmasNodes = new Set();
@@ -178,15 +214,9 @@ class AudioDirector {
   emit() {
     if (!this.onStatusChange) return;
     let label = "Nhạc Giáng Sinh";
-    if (this.muted) {
-      label = "Đã tắt tiếng";
-    } else if (this.awaitingGesture) {
-      label = "Chạm bật nhạc";
-    } else if (this.phase === "newyear") {
-      label = "Happy New Year";
-    } else {
-      label = "Nhạc Giáng Sinh";
-    }
+    if (this.muted) label = "Đã tắt tiếng";
+    else if (this.awaitingGesture) label = "Chạm mở nhạc";
+    else if (this.phase === "newyear") label = "Happy New Year";
     this.onStatusChange({
       playing: this.playing && !this.muted,
       muted: this.muted,
@@ -207,31 +237,7 @@ class AudioDirector {
       const data = this.noiseBuffer.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx && !this.reverbNode) {
-      this.reverbNode = this.createHallReverb(this.ctx, 2.2, 2.4);
-      this.reverbNode.connect(this.ctx.destination);
-    }
     return this.ctx;
-  }
-
-  createHallReverb(ctx, seconds = 2.2, decay = 2.4) {
-    const rate = ctx.sampleRate;
-    const length = Math.floor(rate * seconds);
-    const impulse = ctx.createBuffer(2, length, rate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data = impulse.getChannelData(ch);
-      let lp = 0;
-      for (let i = 0; i < length; i++) {
-        const env = Math.pow(1 - i / length, decay);
-        const white = (Math.random() * 2 - 1) * env;
-        // Soft low-pass damping for cozy warm hall tail
-        lp = lp * 0.72 + white * 0.28;
-        data[i] = lp * 0.55;
-      }
-    }
-    const conv = ctx.createConvolver();
-    conv.buffer = impulse;
-    return conv;
   }
 
   seekAudio(el, sec) {
@@ -282,177 +288,216 @@ class AudioDirector {
     }, stepMs);
   }
 
-  /* ----------------------------------------------------------------------
-     Built-in Studio Felt Piano & Celesta Christmas Medley
-     ---------------------------------------------------------------------- */
-  registerXmasNode(node) {
+  createCleanDelayBus(ctx) {
+    const input = ctx.createGain();
+    input.gain.setValueAtTime(0.0001, ctx.currentTime);
+    input.gain.linearRampToValueAtTime(0.76, ctx.currentTime + 0.6);
+
+    const dry = ctx.createGain();
+    dry.gain.value = 0.86;
+    input.connect(dry);
+    dry.connect(ctx.destination);
+
+    // Clean dual-tap warm hall delay (zero crackling / clipping)
+    const d1 = ctx.createDelay(1.0);
+    d1.delayTime.value = 0.29;
+    const d2 = ctx.createDelay(1.0);
+    d2.delayTime.value = 0.43;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2200;
+
+    const fb = ctx.createGain();
+    fb.gain.value = 0.26;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.24;
+
+    input.connect(d1);
+    d1.connect(lp);
+    lp.connect(d2);
+    d2.connect(fb);
+    fb.connect(d1);
+    lp.connect(wet);
+    wet.connect(ctx.destination);
+
+    return input;
+  }
+
+  registerNode(node) {
     this.xmasNodes.add(node);
     node.onended = () => this.xmasNodes.delete(node);
   }
 
-  playFeltPiano(ctx, bus, midi, startTime, duration, velocity = 0.14) {
+  playFeltPiano(ctx, bus, midi, startTime, duration, velocity = 0.13) {
     const freq = midiToFreq(midi);
 
-    const osc1 = ctx.createOscillator();
-    osc1.type = "triangle";
-    osc1.frequency.setValueAtTime(freq, startTime);
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, startTime);
 
-    const osc2 = ctx.createOscillator();
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(freq * 2, startTime);
+    const overtone = ctx.createOscillator();
+    overtone.type = "sine";
+    overtone.frequency.setValueAtTime(freq * 2, startTime);
 
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(Math.min(3400, freq * 5.2), startTime);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(520, freq * 1.9), startTime + Math.min(duration, 1.2));
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(Math.min(2800, freq * 4.5), startTime);
+    lp.frequency.exponentialRampToValueAtTime(
+      Math.max(460, freq * 1.7),
+      startTime + Math.min(duration, 1.3)
+    );
 
     const g1 = ctx.createGain();
     g1.gain.setValueAtTime(0.0001, startTime);
-    g1.gain.linearRampToValueAtTime(velocity, startTime + 0.018);
-    g1.gain.exponentialRampToValueAtTime(velocity * 0.42, startTime + Math.min(0.45, duration * 0.45));
-    g1.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.45);
+    g1.gain.linearRampToValueAtTime(velocity, startTime + 0.02);
+    g1.gain.exponentialRampToValueAtTime(
+      velocity * 0.44,
+      startTime + Math.min(0.42, duration * 0.45)
+    );
+    g1.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.38);
 
     const g2 = ctx.createGain();
     g2.gain.setValueAtTime(0.0001, startTime);
-    g2.gain.linearRampToValueAtTime(velocity * 0.22, startTime + 0.012);
-    g2.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.min(0.55, duration * 0.7));
+    g2.gain.linearRampToValueAtTime(velocity * 0.2, startTime + 0.014);
+    g2.gain.exponentialRampToValueAtTime(
+      0.0001,
+      startTime + Math.min(0.55, duration * 0.72)
+    );
 
-    osc1.connect(g1);
-    osc2.connect(g2);
-    g1.connect(filter);
-    g2.connect(filter);
-    filter.connect(bus);
+    osc.connect(g1);
+    overtone.connect(g2);
+    g1.connect(lp);
+    g2.connect(lp);
+    lp.connect(bus);
 
-    this.registerXmasNode(osc1);
-    this.registerXmasNode(osc2);
-    osc1.start(startTime);
-    osc2.start(startTime);
-    osc1.stop(startTime + duration + 0.5);
-    osc2.stop(startTime + Math.min(0.6, duration + 0.1));
+    this.registerNode(osc);
+    this.registerNode(overtone);
+    osc.start(startTime);
+    overtone.start(startTime);
+    osc.stop(startTime + duration + 0.45);
+    overtone.stop(startTime + Math.min(0.6, duration + 0.1));
   }
 
-  playCelestaSparkle(ctx, bus, midi, startTime, duration, velocity = 0.05) {
-    const freq = midiToFreq(midi + 12);
+  playCelesta(ctx, bus, midi, startTime, duration, velocity = 0.04) {
     const osc = ctx.createOscillator();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, startTime);
+    osc.frequency.setValueAtTime(midiToFreq(midi + 12), startTime);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, startTime);
-    g.gain.linearRampToValueAtTime(velocity, startTime + 0.01);
+    g.gain.linearRampToValueAtTime(velocity, startTime + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.35);
     osc.connect(g);
     g.connect(bus);
-    this.registerXmasNode(osc);
+    this.registerNode(osc);
     osc.start(startTime);
     osc.stop(startTime + duration + 0.4);
   }
 
   getSilentNightScore() {
-    // Key of C Major, 3/4 waltz, textbook melody
-    const beat = 0.62;
+    // Key of C Major, 3/4 gentle waltz
+    const beat = 0.6;
+    const beatsPerBar = 3;
     const bars = [
-      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] }, // Si-lent night
+      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] },
       { chord: [48, 55, 60], notes: [[64, 0, 2.8]] },
-      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] }, // ho-ly night
+      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] },
       { chord: [48, 55, 60], notes: [[64, 0, 2.8]] },
-      { chord: [43, 50, 59], notes: [[74, 0, 2], [74, 2, 1]] }, // All is calm
+      { chord: [43, 50, 59], notes: [[74, 0, 2], [74, 2, 1]] },
       { chord: [43, 53, 59], notes: [[71, 0, 2.8]] },
-      { chord: [48, 55, 60], notes: [[72, 0, 2], [72, 2, 1]] }, // all is bright
+      { chord: [48, 55, 60], notes: [[72, 0, 2], [72, 2, 1]] },
       { chord: [48, 55, 60], notes: [[67, 0, 2.8]] },
-      { chord: [41, 53, 57], notes: [[69, 0, 2], [69, 2, 1]] }, // Round yon vir-
-      { chord: [41, 53, 57], notes: [[72, 0, 1.5], [71, 1.5, 0.5], [69, 2, 1]] }, // gin mo-ther
-      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] }, // and child
+      { chord: [41, 53, 57], notes: [[69, 0, 2], [69, 2, 1]] },
+      { chord: [41, 53, 57], notes: [[72, 0, 1.5], [71, 1.5, 0.5], [69, 2, 1]] },
+      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] },
       { chord: [48, 55, 60], notes: [[64, 0, 2.8]] },
-      { chord: [41, 53, 57], notes: [[69, 0, 2], [69, 2, 1]] }, // Ho-ly in-
-      { chord: [41, 53, 57], notes: [[72, 0, 1.5], [71, 1.5, 0.5], [69, 2, 1]] }, // fant so ten-
-      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] }, // der and mild
+      { chord: [41, 53, 57], notes: [[69, 0, 2], [69, 2, 1]] },
+      { chord: [41, 53, 57], notes: [[72, 0, 1.5], [71, 1.5, 0.5], [69, 2, 1]] },
+      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] },
       { chord: [48, 55, 60], notes: [[64, 0, 2.8]] },
-      { chord: [43, 50, 59], notes: [[74, 0, 2], [74, 2, 1]] }, // Sleep in hea-
-      { chord: [43, 53, 59], notes: [[77, 0, 1.5], [74, 1.5, 0.5], [71, 2, 1]] }, // ven-ly peace
+      { chord: [43, 50, 59], notes: [[74, 0, 2], [74, 2, 1]] },
+      { chord: [43, 53, 59], notes: [[77, 0, 1.5], [74, 1.5, 0.5], [71, 2, 1]] },
       { chord: [48, 55, 64], notes: [[72, 0, 2.8]] },
       { chord: [48, 55, 64], notes: [[76, 0, 2.8]] },
-      { chord: [48, 55, 60], notes: [[72, 0, 1], [67, 1, 1], [64, 2, 1]] }, // Sleep in hea-
-      { chord: [43, 53, 59], notes: [[67, 0, 1.5], [65, 1.5, 0.5], [62, 2, 1]] }, // ven-ly peace
-      { chord: [48, 55, 60], notes: [[60, 0, 3.8]] },
+      { chord: [48, 55, 60], notes: [[72, 0, 1], [67, 1, 1], [64, 2, 1]] },
+      { chord: [43, 53, 59], notes: [[67, 0, 1.5], [65, 1.5, 0.5], [62, 2, 1]] },
+      { chord: [48, 55, 60], notes: [[60, 0, 3.6]] },
     ];
-    return { beat, bars };
+    return { beat, beatsPerBar, bars };
   }
 
-  getMerryChristmasScore() {
-    // Key of G Major, 3/4 cozy waltz, textbook melody
+  getJingleBellsScore() {
+    // Key of C Major, 4/4 cozy music-box arrangement
     const beat = 0.48;
+    const beatsPerBar = 4;
     const bars = [
-      { chord: [43, 50, 55], notes: [[62, 0, 1], [67, 1, 1], [67, 2, 0.5], [69, 2.5, 0.5]] },
-      { chord: [48, 55, 60], notes: [[67, 0, 0.5], [66, 0.5, 0.5], [64, 1, 1], [64, 2, 1]] },
-      { chord: [45, 52, 57], notes: [[64, 0, 1], [69, 1, 1], [69, 2, 0.5], [71, 2.5, 0.5]] },
-      { chord: [50, 57, 62], notes: [[69, 0, 0.5], [67, 0.5, 0.5], [66, 1, 1], [62, 2, 1]] },
-      { chord: [47, 54, 59], notes: [[62, 0, 1], [71, 1, 1], [71, 2, 0.5], [72, 2.5, 0.5]] },
-      { chord: [48, 55, 60], notes: [[71, 0, 0.5], [69, 0.5, 0.5], [67, 1, 1], [64, 2, 1]] },
-      { chord: [45, 50, 57], notes: [[62, 0, 0.5], [62, 0.5, 0.5], [64, 1, 1], [69, 2, 1]] },
-      { chord: [50, 57, 62], notes: [[66, 0, 1.5], [67, 1.5, 1.5]] },
-      { chord: [43, 50, 55], notes: [[67, 0, 2.4]] },
+      { chord: [48, 55, 60], notes: [[64, 0, 1], [64, 1, 1], [64, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[64, 0, 1], [64, 1, 1], [64, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[64, 0, 1], [67, 1, 1], [60, 2, 1.5], [62, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[64, 0, 3.8]] },
+      { chord: [41, 53, 57], notes: [[65, 0, 1], [65, 1, 1], [65, 2, 1.5], [65, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[65, 0, 1], [64, 1, 1], [64, 2, 1], [64, 3, 0.5], [64, 3.5, 0.5]] },
+      { chord: [43, 50, 55], notes: [[64, 0, 1], [62, 1, 1], [62, 2, 1], [64, 3, 1]] },
+      { chord: [43, 53, 59], notes: [[62, 0, 2], [67, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[64, 0, 1], [64, 1, 1], [64, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[64, 0, 1], [64, 1, 1], [64, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[64, 0, 1], [67, 1, 1], [60, 2, 1.5], [62, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[64, 0, 3.8]] },
+      { chord: [41, 53, 57], notes: [[65, 0, 1], [65, 1, 1], [65, 2, 1.5], [65, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[65, 0, 1], [64, 1, 1], [64, 2, 1], [64, 3, 0.5], [64, 3.5, 0.5]] },
+      { chord: [43, 53, 59], notes: [[67, 0, 1], [67, 1, 1], [65, 2, 1], [62, 3, 1]] },
+      { chord: [48, 55, 60], notes: [[60, 0, 3.6]] },
     ];
-    return { beat, bars };
+    return { beat, beatsPerBar, bars };
   }
 
-  scheduleNextXmasSong() {
-    if (this.phase !== "christmas" || this.muted) return;
+  scheduleNextXmasSong(sessionId) {
+    if (sessionId !== this.xmasSessionId || this.phase !== "christmas" || this.muted) return;
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== "running") return;
 
     if (!this.xmasBus) {
-      this.xmasBus = ctx.createGain();
-      this.xmasBus.gain.setValueAtTime(0.0001, ctx.currentTime);
-      this.xmasBus.gain.linearRampToValueAtTime(0.75, ctx.currentTime + 0.9);
-
-      const dry = ctx.createGain();
-      dry.gain.value = 0.72;
-      const wet = ctx.createGain();
-      wet.gain.value = 0.55;
-
-      this.xmasBus.connect(dry);
-      dry.connect(ctx.destination);
-      this.xmasBus.connect(wet);
-      wet.connect(this.reverbNode);
+      this.xmasBus = this.createCleanDelayBus(ctx);
     }
 
     const score =
       this.xmasSongIdx % 2 === 0
         ? this.getSilentNightScore()
-        : this.getMerryChristmasScore();
+        : this.getJingleBellsScore();
     this.xmasSongIdx += 1;
 
-    const { beat, bars } = score;
-    const barLen = beat * 3;
+    const { beat, beatsPerBar, bars } = score;
+    const barLen = beat * beatsPerBar;
     const t0 = ctx.currentTime + 0.08;
 
     bars.forEach((bar, bIdx) => {
-      const barStart = t0 + bIdx * barLen;
-      // Gentle left-hand waltz accompaniment (bass + soft chord pulses)
-      this.playFeltPiano(ctx, this.xmasBus, bar.chord[0], barStart, barLen * 0.96, 0.085);
-      this.playFeltPiano(ctx, this.xmasBus, bar.chord[1], barStart + beat, beat * 1.15, 0.048);
-      this.playFeltPiano(ctx, this.xmasBus, bar.chord[2], barStart + beat * 2, beat * 1.1, 0.045);
+      const start = t0 + bIdx * barLen;
+      // Soft left-hand piano arpeggio
+      this.playFeltPiano(ctx, this.xmasBus, bar.chord[0], start, barLen * 0.94, 0.075);
+      for (let b = 1; b < beatsPerBar; b++) {
+        const note = bar.chord[b % bar.chord.length];
+        this.playFeltPiano(ctx, this.xmasBus, note, start + b * beat, beat * 1.1, 0.042);
+      }
 
-      // Right-hand melody + delicate celesta sparkle
+      // Melody + celesta shimmer on held notes
       bar.notes.forEach(([midi, startBeat, durBeats]) => {
-        const noteTime = barStart + startBeat * beat;
-        const noteDur = durBeats * beat;
-        this.playFeltPiano(ctx, this.xmasBus, midi, noteTime, noteDur, 0.13);
+        const nt = start + startBeat * beat;
+        const nd = durBeats * beat;
+        this.playFeltPiano(ctx, this.xmasBus, midi, nt, nd, 0.125);
         if (durBeats >= 1.5) {
-          this.playCelestaSparkle(ctx, this.xmasBus, midi, noteTime, noteDur, 0.036);
+          this.playCelesta(ctx, this.xmasBus, midi, nt, nd, 0.032);
         }
       });
     });
 
-    const totalMs = (bars.length * barLen + 1.1) * 1000;
+    const totalMs = (bars.length * barLen + 0.9) * 1000;
     this.xmasTimer = setTimeout(() => {
-      if (this.phase === "christmas" && !this.muted) {
-        this.scheduleNextXmasSong();
-      }
+      this.scheduleNextXmasSong(sessionId);
     }, totalMs);
   }
 
-  stopChristmas(fadeMs = 600) {
+  stopChristmas(fadeMs = 450) {
+    this.xmasSessionId += 1;
     if (this.xmasTimer) {
       clearTimeout(this.xmasTimer);
       this.xmasTimer = null;
@@ -467,7 +512,7 @@ class AudioDirector {
       const now = this.ctx.currentTime;
       try {
         bus.gain.cancelScheduledValues(now);
-        bus.gain.setValueAtTime(bus.gain.value, now);
+        bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), now);
         bus.gain.exponentialRampToValueAtTime(0.0001, now + fadeMs / 1000);
       } catch {
         // ignore
@@ -491,21 +536,28 @@ class AudioDirector {
   }
 
   async startChristmas() {
+    this.stopChristmas(180);
     this.phase = "christmas";
-    if (this.muted) {
-      this.playing = false;
-      this.emit();
-      return false;
+
+    if (this.nyFadeTimer) {
+      clearInterval(this.nyFadeTimer);
+      this.nyFadeTimer = null;
     }
     if (this.nyAudioEl) {
       this.nyAudioEl.pause();
       this.nyAudioEl.volume = 0;
     }
 
+    if (this.muted) {
+      this.playing = false;
+      this.emit();
+      return false;
+    }
+
     if (this.xmasAudioEl) {
       try {
         await this.xmasAudioEl.play();
-        this.fadeVolume(this.xmasAudioEl, 0, 0.72, 700);
+        this.fadeVolume(this.xmasAudioEl, 0, 0.72, 650);
         this.playing = true;
         this.awaitingGesture = false;
         this.emit();
@@ -525,6 +577,7 @@ class AudioDirector {
     } catch {
       // blocked until gesture
     }
+
     if (ctx.state !== "running") {
       this.playing = false;
       this.awaitingGesture = true;
@@ -532,17 +585,17 @@ class AudioDirector {
       return false;
     }
 
-    if (this.xmasTimer) clearTimeout(this.xmasTimer);
+    const sessionId = ++this.xmasSessionId;
     this.playing = true;
     this.awaitingGesture = false;
-    this.scheduleNextXmasSong();
+    this.scheduleNextXmasSong(sessionId);
     this.emit();
     return true;
   }
 
   async switchToNewYear() {
     this.phase = "newyear";
-    this.stopChristmas(800);
+    this.stopChristmas(700);
 
     if (this.muted) {
       this.playing = false;
@@ -570,7 +623,6 @@ class AudioDirector {
       }
     }
 
-    // Fallback: keep festive reverb chime if MP3 unavailable
     this.playing = false;
     this.emit();
     return false;
@@ -590,9 +642,9 @@ class AudioDirector {
   toggleMute() {
     this.muted = !this.muted;
     if (this.muted) {
-      this.stopChristmas(250);
-      if (this.nyAudioEl) this.nyAudioEl.pause();
+      this.stopChristmas(220);
       if (this.nyFadeTimer) clearInterval(this.nyFadeTimer);
+      if (this.nyAudioEl) this.nyAudioEl.pause();
       this.playing = false;
       this.awaitingGesture = false;
       this.emit();
@@ -601,23 +653,23 @@ class AudioDirector {
     }
   }
 
-  /* Soft subtle UI + realistic distant firework SFX */
+  /* UI + Ritual Paper Rip + Cinema Firework SFX */
   playTick() {
     if (this.muted || !this.ctx || this.ctx.state !== "running" || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = 1750;
-    filter.Q.value = 2;
+    const f = this.ctx.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = 1750;
+    f.Q.value = 2;
     const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.025, now);
+    g.gain.setValueAtTime(0.024, now);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
-    src.connect(filter);
-    filter.connect(g);
+    src.connect(f);
+    f.connect(g);
     g.connect(this.ctx.destination);
-    src.start(now, Math.random() * 0.5, 0.04);
+    src.start(now, Math.random() * 0.4, 0.04);
   }
 
   playPenTick(checked) {
@@ -628,7 +680,7 @@ class AudioDirector {
     osc.frequency.setValueAtTime(checked ? 660 : 390, now);
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.032, now + 0.006);
+    g.gain.linearRampToValueAtTime(0.03, now + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
     osc.connect(g);
     g.connect(this.ctx.destination);
@@ -636,24 +688,49 @@ class AudioDirector {
     osc.stop(now + 0.08);
   }
 
+  playPaperRip() {
+    if (this.muted || !this.ctx || this.ctx.state !== "running" || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(950, now);
+    bp.frequency.linearRampToValueAtTime(2800, now + 0.25);
+    bp.frequency.linearRampToValueAtTime(1400, now + 0.56);
+    bp.Q.value = 1.4;
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.05);
+    g.gain.setValueAtTime(0.075, now + 0.16);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.ctx.destination);
+    src.start(now, 0, 0.62);
+  }
+
   playLaunch() {
     if (this.muted || !this.ctx || this.ctx.state !== "running" || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(480, now);
-    filter.frequency.exponentialRampToValueAtTime(2400, now + 0.42);
-    filter.Q.value = 3.4;
+    const f = this.ctx.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.setValueAtTime(480, now);
+    f.frequency.exponentialRampToValueAtTime(2300, now + 0.42);
+    f.Q.value = 3.2;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.018, now + 0.06);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
-    src.connect(filter);
-    filter.connect(g);
+    g.gain.linearRampToValueAtTime(0.015, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
+    src.connect(f);
+    f.connect(g);
     g.connect(this.ctx.destination);
-    src.start(now, Math.random() * 0.4, 0.48);
+    src.start(now, Math.random() * 0.4, 0.46);
   }
 
   playBoom(intensity = 1) {
@@ -661,59 +738,40 @@ class AudioDirector {
     const now = this.ctx.currentTime;
     const vol = Math.min(1, Math.max(0.45, intensity));
 
-    // Sub-bass resonant sky thump
+    // Sub-bass sky thump
     const osc = this.ctx.createOscillator();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(108 * (0.88 + Math.random() * 0.24), now);
-    osc.frequency.exponentialRampToValueAtTime(30, now + 0.58);
+    osc.frequency.setValueAtTime(104 * (0.9 + Math.random() * 0.2), now);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.52);
     const og = this.ctx.createGain();
     og.gain.setValueAtTime(0.0001, now);
-    og.gain.linearRampToValueAtTime(0.11 * vol, now + 0.012);
-    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
+    og.gain.linearRampToValueAtTime(0.095 * vol, now + 0.01);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
     osc.connect(og);
     og.connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.72);
+    osc.stop(now + 0.64);
 
-    // Wide hall air-burst + cascading crackle
-    const burst = this.ctx.createBufferSource();
-    burst.buffer = this.noiseBuffer;
+    // Wide low air burst
+    const b = this.ctx.createBufferSource();
+    b.buffer = this.noiseBuffer;
     const lp = this.ctx.createBiquadFilter();
     lp.type = "lowpass";
     lp.frequency.setValueAtTime(420, now);
-    lp.frequency.exponentialRampToValueAtTime(140, now + 0.72);
+    lp.frequency.exponentialRampToValueAtTime(150, now + 0.65);
     const bg = this.ctx.createGain();
     bg.gain.setValueAtTime(0.0001, now);
-    bg.gain.linearRampToValueAtTime(0.08 * vol, now + 0.01);
-    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
-    burst.connect(lp);
+    bg.gain.linearRampToValueAtTime(0.07 * vol, now + 0.01);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
+    b.connect(lp);
     lp.connect(bg);
-    bg.connect(this.reverbNode || this.ctx.destination);
-    burst.start(now, Math.random() * 0.2, 0.78);
-
-    // Delicate high crackles
-    for (let i = 0; i < 4; i++) {
-      const cr = this.ctx.createBufferSource();
-      cr.buffer = this.noiseBuffer;
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.value = 3100 + Math.random() * 2400;
-      bp.Q.value = 1.8;
-      const cg = this.ctx.createGain();
-      const d = 0.14 + i * 0.09 + Math.random() * 0.05;
-      cg.gain.setValueAtTime(0.0001, now + d);
-      cg.gain.linearRampToValueAtTime(0.018 * vol, now + d + 0.004);
-      cg.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.05);
-      cr.connect(bp);
-      bp.connect(cg);
-      cg.connect(this.ctx.destination);
-      cr.start(now + d, Math.random() * 0.5, 0.06);
-    }
+    bg.connect(this.ctx.destination);
+    b.start(now, Math.random() * 0.2, 0.7);
   }
 }
 
 /* ==========================================================================
-   Dual-Layer 3D Volumetric Snowfall Engine
+   Optimized 60 FPS Dual-Layer 3D Volumetric Snowfall Engine
    ========================================================================== */
 class Snow3DEngine {
   constructor(bgCanvas, fgCanvas) {
@@ -729,16 +787,20 @@ class Snow3DEngine {
     this.time = 0;
     this.flakes = [];
 
-    this.crystalSprite = this.createCrystalSprite(56);
-    this.bokehSprite = this.createBokehSprite(72);
-    this.softSprite = this.createSoftSprite(32);
+    this.crystalSprite = this.createCrystalSprite(48);
+    this.bokehSprite = this.createBokehSprite(64);
+    this.softSprite = this.createSoftSprite(24);
 
     this.resize();
     this.seedFlakes();
     window.addEventListener("resize", () => this.resize());
-    window.addEventListener("pointermove", (e) => {
-      this.targetPointerX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-    });
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        this.targetPointerX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      },
+      { passive: true }
+    );
 
     this.loop();
   }
@@ -756,16 +818,15 @@ class Snow3DEngine {
     for (let i = 0; i < 6; i++) {
       ctx.save();
       ctx.rotate((i * Math.PI) / 3);
-      ctx.lineWidth = size * 0.036;
+      ctx.lineWidth = size * 0.038;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(0, -r);
       ctx.stroke();
-
-      ctx.lineWidth = size * 0.022;
+      ctx.lineWidth = size * 0.024;
       for (const [frac, armFrac] of [
-        [0.42, 0.3],
-        [0.72, 0.2],
+        [0.44, 0.28],
+        [0.72, 0.19],
       ]) {
         const y = -r * frac;
         const arm = r * armFrac;
@@ -778,14 +839,6 @@ class Snow3DEngine {
       }
       ctx.restore();
     }
-
-    const core = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.38);
-    core.addColorStop(0, "rgba(255, 255, 255, 1)");
-    core.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = core;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
-    ctx.fill();
     return c;
   }
 
@@ -796,9 +849,8 @@ class Snow3DEngine {
     const ctx = c.getContext("2d");
     const r = size / 2;
     const grad = ctx.createRadialGradient(r, r, 0, r, r, r);
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.68)");
-    grad.addColorStop(0.45, "rgba(232, 242, 255, 0.32)");
-    grad.addColorStop(0.78, "rgba(210, 228, 255, 0.08)");
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.66)");
+    grad.addColorStop(0.5, "rgba(232, 242, 255, 0.28)");
     grad.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -815,7 +867,7 @@ class Snow3DEngine {
     const r = size / 2;
     const grad = ctx.createRadialGradient(r, r, 0, r, r, r);
     grad.addColorStop(0, "rgba(255, 255, 255, 0.94)");
-    grad.addColorStop(0.55, "rgba(230, 242, 255, 0.44)");
+    grad.addColorStop(0.55, "rgba(230, 242, 255, 0.4)");
     grad.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -825,7 +877,8 @@ class Snow3DEngine {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isMobile = window.innerWidth < 680;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     [
@@ -841,31 +894,30 @@ class Snow3DEngine {
 
   seedFlakes() {
     const isMobile = window.innerWidth < 680;
-    const count = isMobile ? 115 : 210;
-    const fgCount = isMobile ? 16 : 26;
+    const count = isMobile ? 68 : 130;
+    const fgCount = isMobile ? 10 : 18;
     this.flakes = [];
 
     for (let i = 0; i < count; i++) {
       const isForeground = i < fgCount;
-      const z = isForeground ? 0.24 + Math.random() * 0.28 : 0.54 + Math.random() * 1.95;
+      const z = isForeground ? 0.28 + Math.random() * 0.26 : 0.6 + Math.random() * 1.9;
       this.flakes.push({
         x: Math.random() * this.width,
         y: Math.random() * this.height,
         z,
         isForeground,
-        isCrystal: !isForeground && z < 1.2 && Math.random() < 0.44,
+        isCrystal: !isForeground && z < 1.18 && Math.random() < 0.36,
         phase: Math.random() * Math.PI * 2,
-        swaySpeed: 0.35 + Math.random() * 0.85,
-        swayAmp: (12 + Math.random() * 26) / z,
-        fallBase: (30 + Math.random() * 26) / z,
+        swaySpeed: 0.4 + Math.random() * 0.75,
+        swayAmp: (12 + Math.random() * 22) / z,
+        fallBase: (32 + Math.random() * 24) / z,
         rot: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.022,
+        rotSpeed: (Math.random() - 0.5) * 0.02,
         tumble: Math.random() * Math.PI * 2,
-        tumbleSpeed: 0.008 + Math.random() * 0.02,
-        shimmerPhase: Math.random() * Math.PI * 2,
-        alphaBase: isForeground
-          ? 0.22 + Math.random() * 0.24
-          : Math.min(0.92, 0.34 + (1 / z) * 0.34),
+        tumbleSpeed: 0.008 + Math.random() * 0.018,
+        alpha: isForeground
+          ? 0.22 + Math.random() * 0.22
+          : Math.min(0.9, 0.32 + (1 / z) * 0.34),
       });
     }
   }
@@ -876,56 +928,60 @@ class Snow3DEngine {
 
     this.time += 0.012;
     this.pointerX += (this.targetPointerX - this.pointerX) * 0.04;
-    const wind = Math.sin(this.time * 0.38) * 0.65 + Math.sin(this.time * 0.14) * 0.45;
+    const wind = Math.sin(this.time * 0.38) * 0.6 + Math.sin(this.time * 0.14) * 0.4;
 
     this.bgCtx.clearRect(0, 0, this.width, this.height);
     this.fgCtx.clearRect(0, 0, this.width, this.height);
 
-    for (const f of this.flakes) {
+    for (let i = 0; i < this.flakes.length; i++) {
+      const f = this.flakes[i];
       if (!this.reduceMotion) {
-        const dt = 0.016;
-        f.y += f.fallBase * dt * 1.35;
+        f.y += f.fallBase * 0.022;
         f.x +=
-          ((wind * 28) / f.z + Math.sin(this.time * f.swaySpeed + f.phase) * f.swayAmp * 0.36) *
-          dt;
-        f.rot += f.rotSpeed;
-        f.tumble += f.tumbleSpeed;
-
-        if (f.y > this.height + 44) {
-          f.y = -36;
+          ((wind * 26) / f.z + Math.sin(this.time * f.swaySpeed + f.phase) * f.swayAmp * 0.34) *
+          0.016;
+        if (f.y > this.height + 40) {
+          f.y = -32;
           f.x = Math.random() * this.width;
         }
-        if (f.x > this.width + 52) f.x = -44;
-        if (f.x < -52) f.x = this.width + 44;
+        if (f.x > this.width + 44) f.x = -36;
+        if (f.x < -44) f.x = this.width + 36;
       }
 
-      const px = f.x - this.pointerX * (28 / f.z);
-      const shimmer = 0.86 + 0.14 * Math.sin(this.time * 2.2 + f.shimmerPhase);
+      const px = f.x - this.pointerX * (24 / f.z);
       const ctx = f.isForeground ? this.fgCtx : this.bgCtx;
 
-      ctx.save();
-      ctx.globalAlpha = f.alphaBase * shimmer;
-      ctx.translate(px, f.y);
-
-      if (f.isForeground) {
-        const size = (16 / f.z) * 0.56;
-        ctx.drawImage(this.bokehSprite, -size / 2, -size / 2, size, size);
-      } else if (f.isCrystal) {
-        const size = (12.2 / f.z) * 1.65;
+      if (f.isCrystal) {
+        f.rot += f.rotSpeed;
+        f.tumble += f.tumbleSpeed;
+        const size = (12 / f.z) * 1.6;
+        ctx.save();
+        ctx.globalAlpha = f.alpha;
+        ctx.translate(px, f.y);
         ctx.rotate(f.rot);
-        ctx.scale(Math.max(0.28, Math.abs(Math.cos(f.tumble))), 1);
+        ctx.scale(Math.max(0.3, Math.abs(Math.cos(f.tumble))), 1);
         ctx.drawImage(this.crystalSprite, -size / 2, -size / 2, size, size);
+        ctx.restore();
       } else {
-        const size = Math.max(2.4, 8.2 / f.z);
-        ctx.drawImage(this.softSprite, -size / 2, -size / 2, size, size);
+        ctx.globalAlpha = f.alpha;
+        const size = f.isForeground ? (15 / f.z) * 0.56 : Math.max(2.6, 8.2 / f.z);
+        ctx.drawImage(
+          f.isForeground ? this.bokehSprite : this.softSprite,
+          px - size / 2,
+          f.y - size / 2,
+          size,
+          size
+        );
       }
-      ctx.restore();
     }
+    this.bgCtx.globalAlpha = 1;
+    this.fgCtx.globalAlpha = 1;
   }
 }
 
 /* ==========================================================================
-   Cinema-Grade Grand Pyrotechnic Fireworks Engine (6 Shell Types)
+   Zero-Lag 60 FPS Grand Cinema-Grade Fireworks Engine
+   Uses destination-out trail persistence + 1 stroke/spark + pre-rendered glow
    ========================================================================== */
 class FireworksEngine {
   constructor(canvas, audioDirector) {
@@ -936,22 +992,36 @@ class FireworksEngine {
     this.height = window.innerHeight;
     this.rockets = [];
     this.sparks = [];
-    this.embers = [];
-    this.flashes = [];
-    this.smoke = [];
     this.showActive = false;
     this.showTimers = [];
     this.periodicInterval = null;
-    this.maxSparks = 1400;
+    this.maxSparks = window.innerWidth < 680 ? 540 : 880;
+    this.idleFrames = 0;
 
+    this.flashSprite = this.createGlowSprite(256, [255, 224, 152]);
     this.resize();
     window.addEventListener("resize", () => this.resize());
     this.loop();
   }
 
+  createGlowSprite(size, [r, g, b]) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+    const half = size / 2;
+    const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+    grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.55)`);
+    grad.addColorStop(0.35, `rgba(${r}, ${g}, ${b}, 0.18)`);
+    grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    return c;
+  }
+
   resize() {
     if (!this.canvas || !this.ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.canvas.width = Math.floor(this.width * dpr);
@@ -960,53 +1030,61 @@ class FireworksEngine {
   }
 
   pickPalette(type) {
-    const sets = {
-      willow: [
-        [255, 228, 158],
-        [251, 191, 72],
+    const map = {
+      kamuroWillow: [
+        [255, 232, 162],
+        [251, 172, 58],
       ],
-      chrysanthemum: [
-        [255, 118, 128],
-        [255, 232, 168],
+      doublePeony: [
+        [255, 118, 134],
+        [255, 238, 172],
       ],
-      sapphire: [
-        [135, 214, 255],
-        [255, 234, 180],
+      sapphireHalo: [
+        [120, 214, 255],
+        [255, 240, 190],
       ],
-      palm: [
-        [255, 218, 130],
-        [249, 148, 62],
+      goldenPalm: [
+        [255, 224, 132],
+        [244, 130, 48],
       ],
       ring: [
-        [244, 194, 218],
-        [255, 236, 178],
+        [246, 196, 226],
+        [255, 236, 176],
       ],
-      crossette: [
-        [255, 245, 215],
-        [152, 235, 220],
+      crossetteStrobe: [
+        [255, 250, 226],
+        [146, 240, 224],
       ],
     };
-    return sets[type] || sets.willow;
+    return map[type] || map.kamuroWillow;
   }
 
-  launchShell(txNorm = null, tyNorm = null, shellType = null, scale = 1) {
+  launchShell(txNorm = null, tyNorm = null, shellType = null, scale = 1.1) {
     if (!this.ctx) return;
-    const pool = ["willow", "chrysanthemum", "palm", "crossette", "ring", "sapphire"];
+    const pool = [
+      "kamuroWillow",
+      "doublePeony",
+      "sapphireHalo",
+      "goldenPalm",
+      "ring",
+      "crossetteStrobe",
+    ];
     const type = shellType || pool[Math.floor(Math.random() * pool.length)];
+    const tx = (txNorm !== null ? txNorm : 0.14 + Math.random() * 0.72) * this.width;
+    const ty = (tyNorm !== null ? tyNorm : 0.13 + Math.random() * 0.32) * this.height;
+    const sx = tx + (Math.random() - 0.5) * 120;
+    const sy = this.height + 16;
 
-    const tx = (txNorm !== null ? txNorm : 0.12 + Math.random() * 0.76) * this.width;
-    const ty = (tyNorm !== null ? tyNorm : 0.14 + Math.random() * 0.34) * this.height;
-    const sx = tx + (Math.random() - 0.5) * 110;
-    const sy = this.height + 18;
-
-    const flightFrames = 40 + Math.random() * 14;
-    const gravity = 0.12;
+    const flightFrames = 38 + Math.random() * 12;
+    const gravity = 0.125;
     const vx = (tx - sx) / flightFrames;
     const vy = (ty - sy - 0.5 * gravity * flightFrames * flightFrames) / flightFrames;
 
     this.rockets.push({
       x: sx,
       y: sy,
+      px: sx,
+      py: sy,
       vx,
       vy,
       gravity,
@@ -1014,278 +1092,195 @@ class FireworksEngine {
       maxAge: flightFrames,
       type,
       scale,
-      trail: [],
     });
     this.audio.playLaunch();
   }
 
-  launchFanSalvo(count = 3, centerY = 0.24) {
-    const spread = Math.min(0.68, 0.2 * count);
+  launchFanSalvo(count = 3, centerY = 0.22) {
+    const spread = Math.min(0.7, 0.22 * count);
     const startX = 0.5 - spread / 2;
-    const types = ["willow", "chrysanthemum", "ring", "sapphire", "palm"];
+    const types = ["kamuroWillow", "doublePeony", "sapphireHalo", "goldenPalm", "ring"];
     for (let i = 0; i < count; i++) {
       const x = count === 1 ? 0.5 : startX + (spread * i) / (count - 1);
-      const y = centerY + Math.abs(i - (count - 1) / 2) * 0.045;
+      const y = centerY + Math.abs(i - (count - 1) / 2) * 0.04;
       setTimeout(() => {
-        this.launchShell(x, y, types[i % types.length], i === Math.floor(count / 2) ? 1.18 : 0.96);
-      }, i * 110);
+        this.launchShell(x, y, types[i % types.length], i === Math.floor(count / 2) ? 1.32 : 1.08);
+      }, i * 115);
     }
   }
 
-  spawnSecondarySplit(x, y, color) {
-    const n = 10;
-    for (let i = 0; i < n; i++) {
-      const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.25;
-      const spd = 1.6 + Math.random() * 1.4;
-      this.sparks.push({
-        x,
-        y,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
-        color,
-        endColor: [255, 165, 92],
-        drag: 0.94,
-        gravity: 0.075,
-        alpha: 1,
-        life: 0,
-        maxLife: 38 + Math.random() * 20,
-        size: 1.9,
-        strobe: true,
-        shedsEmbers: false,
-        splitAt: 0,
-        trail: [{ x, y }],
-        maxTrail: 5,
-      });
-    }
-  }
-
-  explode(x, y, type, scale = 1) {
+  explode(x, y, type, scale = 1.1) {
     const [primary, secondary] = this.pickPalette(type);
-    const isBig = scale >= 1.05 || type === "willow" || type === "palm";
+    const minDim = Math.min(this.width, this.height);
+    const sizeScale = (minDim / 780) * scale;
+    const speedFactor = Math.max(0.85, Math.min(1.55, sizeScale * 1.18));
 
-    // Wide atmospheric sky flash
-    this.flashes.push({
-      x,
-      y,
-      r: (isBig ? 420 : 300) * scale,
-      color: primary,
-      alpha: isBig ? 0.28 : 0.2,
-    });
+    // Wide instant sky bloom flash (pre-rendered sprite = zero lag)
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.42;
+    const fs = 360 * scale;
+    ctx.drawImage(this.flashSprite, x - fs / 2, y - fs / 2, fs, fs);
+    ctx.restore();
 
-    // Subtle illuminated smoke wisp
-    this.smoke.push({
-      x,
-      y,
-      r: 36 * scale,
-      grow: 1.45,
-      color: primary,
-      alpha: 0.085,
-    });
+    this.audio.playBoom(scale >= 1.15 ? 1.0 : 0.8);
 
-    this.audio.playBoom(isBig ? 1.0 : 0.8);
-
-    const budget = Math.max(0, this.maxSparks - this.sparks.length);
-    if (budget === 0) return;
-
-    const pushSpark = (cfg) => {
+    const addSpark = (s) => {
       if (this.sparks.length >= this.maxSparks) return;
-      this.sparks.push(cfg);
+      this.sparks.push(s);
     };
 
-    if (type === "palm") {
-      // 16 thick luminous golden palm fronds shedding amber dust
-      const fronds = 16;
+    if (type === "goldenPalm") {
+      const fronds = 18;
       for (let i = 0; i < fronds; i++) {
         const ang = (Math.PI * 2 * i) / fronds + (Math.random() - 0.5) * 0.14;
-        const spd = (5.4 + Math.random() * 1.4) * scale;
-        pushSpark({
-          x,
-          y,
+        const spd = (6.6 + Math.random() * 1.6) * speedFactor;
+        addSpark({
+          x, y, px: x, py: y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd - 0.6,
-          color: primary,
-          endColor: [244, 124, 48],
-          drag: 0.96,
-          gravity: 0.1,
-          alpha: 1,
+          c1: primary,
+          c2: secondary,
+          drag: 0.958,
+          gravity: 0.11,
           life: 0,
-          maxLife: 88 + Math.random() * 24,
-          size: 3.6 * scale,
+          maxLife: 88 + Math.random() * 22,
+          size: 3.4,
           strobe: false,
-          shedsEmbers: true,
           splitAt: 0,
-          trail: [{ x, y }],
-          maxTrail: 14,
         });
       }
-      // Bright pearl core
-      for (let i = 0; i < 38; i++) {
+      for (let i = 0; i < 36; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = (1.1 + Math.random() * 2.1) * scale;
-        pushSpark({
-          x,
-          y,
+        const spd = (1.6 + Math.random() * 2.5) * speedFactor;
+        addSpark({
+          x, y, px: x, py: y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          color: [255, 250, 232],
-          endColor: secondary,
+          c1: [255, 252, 236],
+          c2: secondary,
           drag: 0.96,
-          gravity: 0.055,
-          alpha: 1,
+          gravity: 0.06,
           life: 0,
-          maxLife: 54 + Math.random() * 18,
-          size: 2.1,
+          maxLife: 52 + Math.random() * 16,
+          size: 2.0,
           strobe: true,
-          shedsEmbers: false,
           splitAt: 0,
-          trail: [{ x, y }],
-          maxTrail: 6,
         });
       }
       return;
     }
 
     if (type === "ring") {
-      // Tilted 3D Saturn ring + warm core pearl burst
-      const tilt = (Math.random() - 0.5) * 0.75;
+      const tilt = (Math.random() - 0.5) * 0.72;
       const ringN = 64;
       for (let i = 0; i < ringN; i++) {
         const ang = (Math.PI * 2 * i) / ringN;
-        const spd = 4.6 * scale;
+        const spd = 6.2 * speedFactor;
         const rx = Math.cos(ang) * spd;
-        const ry = Math.sin(ang) * spd * 0.34;
-        const vx = rx * Math.cos(tilt) - ry * Math.sin(tilt);
-        const vy = rx * Math.sin(tilt) + ry * Math.cos(tilt);
-        pushSpark({
-          x,
-          y,
-          vx,
-          vy,
-          color: primary,
-          endColor: secondary,
-          drag: 0.968,
+        const ry = Math.sin(ang) * spd * 0.36;
+        addSpark({
+          x, y, px: x, py: y,
+          vx: rx * Math.cos(tilt) - ry * Math.sin(tilt),
+          vy: rx * Math.sin(tilt) + ry * Math.cos(tilt),
+          c1: primary,
+          c2: secondary,
+          drag: 0.966,
           gravity: 0.048,
-          alpha: 1,
           life: 0,
-          maxLife: 74 + Math.random() * 14,
-          size: 2.6 * scale,
+          maxLife: 72 + Math.random() * 14,
+          size: 2.8,
           strobe: false,
-          shedsEmbers: false,
           splitAt: 0,
-          trail: [{ x, y }],
-          maxTrail: 8,
         });
       }
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 36; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = (1.5 + Math.random() * 2.0) * scale;
-        pushSpark({
-          x,
-          y,
+        const spd = (1.8 + Math.random() * 2.4) * speedFactor;
+        addSpark({
+          x, y, px: x, py: y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          color: [255, 248, 224],
-          endColor: secondary,
-          drag: 0.965,
-          gravity: 0.052,
-          alpha: 1,
+          c1: [255, 250, 232],
+          c2: secondary,
+          drag: 0.962,
+          gravity: 0.05,
           life: 0,
-          maxLife: 62 + Math.random() * 16,
+          maxLife: 58 + Math.random() * 16,
           size: 2.2,
           strobe: i % 3 === 0,
-          shedsEmbers: false,
           splitAt: 0,
-          trail: [{ x, y }],
-          maxTrail: 6,
         });
       }
       return;
     }
 
-    if (type === "crossette") {
-      // Heavy stars that split mid-flight into secondary sparkling micro-bursts
+    if (type === "crossetteStrobe") {
       const comets = 14;
       for (let i = 0; i < comets; i++) {
         const ang = (Math.PI * 2 * i) / comets + (Math.random() - 0.5) * 0.2;
-        const spd = (4.2 + Math.random() * 1.1) * scale;
-        pushSpark({
-          x,
-          y,
+        const spd = (5.8 + Math.random() * 1.4) * speedFactor;
+        addSpark({
+          x, y, px: x, py: y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          color: primary,
-          endColor: secondary,
-          drag: 0.972,
+          c1: primary,
+          c2: secondary,
+          drag: 0.97,
           gravity: 0.06,
-          alpha: 1,
           life: 0,
-          maxLife: 46 + Math.random() * 10,
-          size: 3.1 * scale,
+          maxLife: 48,
+          size: 3.1,
           strobe: false,
-          shedsEmbers: true,
-          splitAt: 26 + Math.floor(Math.random() * 10),
-          trail: [{ x, y }],
-          maxTrail: 9,
+          splitAt: 24 + Math.floor(Math.random() * 8),
         });
       }
       return;
     }
 
-    // Giant Willow or Double-Break Chrysanthemum / Sapphire
-    const isWillow = type === "willow";
-    const outerCount = isWillow ? 140 : 124;
-    for (let i = 0; i < outerCount; i++) {
-      const u = Math.random();
-      const v = Math.random();
-      const theta = 2 * Math.PI * u;
-      const phi = Math.acos(2 * v - 1);
-      const baseSpeed = (isWillow ? 4.9 + Math.random() * 1.6 : 4.2 + Math.random() * 1.5) * scale;
-      const sinPhi = Math.sin(phi);
-      const zScale = 0.72 + (sinPhi * Math.sin(theta) + 1) * 0.28;
-      pushSpark({
-        x,
-        y,
-        vx: sinPhi * Math.cos(theta) * baseSpeed * zScale,
-        vy: (Math.cos(phi) * baseSpeed - 0.35) * zScale,
-        color: primary,
-        endColor: isWillow ? [232, 118, 42] : [255, 168, 108],
-        drag: isWillow ? 0.962 : 0.971,
-        gravity: isWillow ? 0.088 : 0.056,
-        alpha: 1,
+    const isWillow = type === "kamuroWillow";
+    const outerN = isWillow ? 112 : 96;
+    for (let i = 0; i < outerN; i++) {
+      // Uniform 3D sphere projection
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const base = (isWillow ? 6.4 + Math.random() * 1.9 : 5.6 + Math.random() * 1.6) * speedFactor;
+      const sinP = Math.sin(phi);
+      const depth = 0.72 + (sinP * Math.sin(theta) + 1) * 0.28;
+      addSpark({
+        x, y, px: x, py: y,
+        vx: sinP * Math.cos(theta) * base * depth,
+        vy: (Math.cos(phi) * base - 0.35) * depth,
+        c1: primary,
+        c2: isWillow ? [232, 118, 42] : [255, 166, 98],
+        drag: isWillow ? 0.962 : 0.968,
+        gravity: isWillow ? 0.095 : 0.062,
         life: 0,
-        maxLife: isWillow ? 110 + Math.random() * 32 : 76 + Math.random() * 20,
-        size: (isWillow ? 2.5 : 2.7) * scale * zScale,
+        maxLife: isWillow ? 104 + Math.random() * 28 : 74 + Math.random() * 18,
+        size: (isWillow ? 2.6 : 2.8) * depth,
         strobe: !isWillow && i % 6 === 0,
-        shedsEmbers: isWillow && i % 3 === 0,
         splitAt: 0,
-        trail: [{ x, y }],
-        maxTrail: isWillow ? 14 : 8,
       });
     }
 
-    // Inner contrasting core shell
     if (!isWillow) {
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 34; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = (1.6 + Math.random() * 1.6) * scale;
-        pushSpark({
-          x,
-          y,
+        const spd = (2.1 + Math.random() * 1.8) * speedFactor;
+        addSpark({
+          x, y, px: x, py: y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          color: secondary,
-          endColor: primary,
-          drag: 0.964,
-          gravity: 0.05,
-          alpha: 1,
+          c1: secondary,
+          c2: primary,
+          drag: 0.962,
+          gravity: 0.055,
           life: 0,
-          maxLife: 58 + Math.random() * 16,
-          size: 2.2 * scale,
+          maxLife: 56 + Math.random() * 14,
+          size: 2.2,
           strobe: true,
-          shedsEmbers: false,
           splitAt: 0,
-          trail: [{ x, y }],
-          maxTrail: 5,
         });
       }
     }
@@ -1295,26 +1290,21 @@ class FireworksEngine {
     this.stopShow();
     this.showActive = true;
 
-    // Opening grand fan salvo
-    this.launchFanSalvo(3, 0.24);
+    this.launchFanSalvo(3, 0.22);
 
-    // Choreographed 20-second grand display synced to the chorus lift
     const cues = [
-      [1400, () => this.launchShell(0.22, 0.22, "willow", 1.22)],
-      [1750, () => this.launchShell(0.78, 0.24, "willow", 1.18)],
-      [2900, () => this.launchShell(0.5, 0.17, "palm", 1.24)],
-      [4200, () => this.launchShell(0.32, 0.26, "ring", 1.1)],
-      [4600, () => this.launchShell(0.68, 0.24, "crossette", 1.1)],
-      [5800, () => this.launchFanSalvo(4, 0.22)],
-      [7900, () => this.launchShell(0.5, 0.16, "willow", 1.3)],
-      [9400, () => this.launchShell(0.26, 0.24, "sapphire", 1.15)],
-      [9750, () => this.launchShell(0.74, 0.24, "chrysanthemum", 1.15)],
-      [11200, () => this.launchShell(0.42, 0.22, "crossette", 1.12)],
-      [11600, () => this.launchShell(0.6, 0.2, "palm", 1.12)],
-      [13400, () => this.launchFanSalvo(5, 0.21)],
-      [16200, () => this.launchShell(0.3, 0.22, "willow", 1.22)],
-      [16650, () => this.launchShell(0.7, 0.22, "willow", 1.22)],
-      [18200, () => this.launchShell(0.5, 0.18, "ring", 1.26)],
+      [1500, () => this.launchShell(0.22, 0.22, "kamuroWillow", 1.3)],
+      [1900, () => this.launchShell(0.78, 0.24, "kamuroWillow", 1.26)],
+      [3100, () => this.launchShell(0.5, 0.16, "goldenPalm", 1.32)],
+      [4400, () => this.launchShell(0.32, 0.24, "ring", 1.18)],
+      [4850, () => this.launchShell(0.68, 0.23, "crossetteStrobe", 1.18)],
+      [6200, () => this.launchFanSalvo(4, 0.21)],
+      [8200, () => this.launchShell(0.5, 0.17, "kamuroWillow", 1.35)],
+      [9700, () => this.launchShell(0.26, 0.22, "sapphireHalo", 1.22)],
+      [10100, () => this.launchShell(0.74, 0.22, "doublePeony", 1.22)],
+      [11800, () => this.launchFanSalvo(5, 0.2)],
+      [14600, () => this.launchShell(0.3, 0.22, "kamuroWillow", 1.28)],
+      [15100, () => this.launchShell(0.7, 0.22, "goldenPalm", 1.28)],
     ];
 
     cues.forEach(([ms, fn]) => {
@@ -1325,20 +1315,14 @@ class FireworksEngine {
       );
     });
 
-    // Ongoing graceful celebration shells
     this.periodicInterval = setInterval(() => {
       if (!this.showActive) return;
-      if (Math.random() < 0.28) {
-        this.launchFanSalvo(3, 0.22 + Math.random() * 0.08);
+      if (Math.random() < 0.3) {
+        this.launchFanSalvo(3, 0.2 + Math.random() * 0.08);
       } else {
-        this.launchShell(null, null, null, 0.95 + Math.random() * 0.28);
-        if (Math.random() < 0.45) {
-          setTimeout(() => {
-            if (this.showActive) this.launchShell(null, null, null, 1.0);
-          }, 360);
-        }
+        this.launchShell(null, null, null, 1.08 + Math.random() * 0.24);
       }
-    }, 2400);
+    }, 2200);
   }
 
   stopShow() {
@@ -1356,94 +1340,53 @@ class FireworksEngine {
     if (!this.ctx) return;
 
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.width, this.height);
+    const active = this.rockets.length > 0 || this.sparks.length > 0;
 
-    if (
-      this.rockets.length === 0 &&
-      this.sparks.length === 0 &&
-      this.embers.length === 0 &&
-      this.flashes.length === 0 &&
-      this.smoke.length === 0
-    ) {
+    if (!active) {
+      if (this.idleFrames < 40) {
+        // Let remaining glowing trails fade naturally to fully transparent
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+        ctx.fillRect(0, 0, this.width, this.height);
+        ctx.restore();
+        this.idleFrames += 1;
+      } else if (this.idleFrames === 40) {
+        ctx.clearRect(0, 0, this.width, this.height);
+        this.idleFrames += 1;
+      }
       return;
     }
 
-    // Soft smoke wisps (normal blending)
-    for (let i = this.smoke.length - 1; i >= 0; i--) {
-      const sm = this.smoke[i];
-      const grad = ctx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, sm.r);
-      const [r, g, b] = sm.color;
-      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${sm.alpha})`);
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
-      ctx.fill();
-      sm.r += sm.grow;
-      sm.y -= 0.25;
-      sm.alpha *= 0.965;
-      if (sm.alpha < 0.004) this.smoke.splice(i, 1);
-    }
+    this.idleFrames = 0;
+
+    // Silky transparent motion trails (10x faster than storing history arrays!)
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.17)";
+    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.restore();
 
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
 
-    // Wide atmospheric sky glow flashes
-    for (let i = this.flashes.length - 1; i >= 0; i--) {
-      const fl = this.flashes[i];
-      const grad = ctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.r);
-      const [r, g, b] = fl.color;
-      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${fl.alpha})`);
-      grad.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${fl.alpha * 0.35})`);
-      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
-      ctx.fill();
-      fl.alpha *= 0.89;
-      if (fl.alpha < 0.008) this.flashes.splice(i, 1);
-    }
-
-    // Ascending rockets with golden spark exhaust
+    // Rockets
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const rk = this.rockets[i];
-      rk.trail.push({ x: rk.x, y: rk.y });
-      if (rk.trail.length > 13) rk.trail.shift();
-
+      rk.px = rk.x;
+      rk.py = rk.y;
       rk.x += rk.vx;
       rk.y += rk.vy;
       rk.vy += rk.gravity;
       rk.age += 1;
 
-      if (Math.random() < 0.7 && this.embers.length < 300) {
-        this.embers.push({
-          x: rk.x + (Math.random() - 0.5) * 3,
-          y: rk.y + 2,
-          vx: (Math.random() - 0.5) * 0.6,
-          vy: 0.4 + Math.random() * 0.8,
-          alpha: 0.85,
-          decay: 0.032,
-          size: 1.4,
-        });
-      }
-
-      for (let j = 1; j < rk.trail.length; j++) {
-        const p0 = rk.trail[j - 1];
-        const p1 = rk.trail[j];
-        const t = j / rk.trail.length;
-        ctx.strokeStyle = `rgba(255, 224, 152, ${t * 0.86})`;
-        ctx.lineWidth = t * 3.0;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = "rgba(255, 250, 232, 0.98)";
+      ctx.strokeStyle = "rgba(255, 224, 152, 0.9)";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(rk.x, rk.y, 2.8, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(rk.px, rk.py);
+      ctx.lineTo(rk.x, rk.y);
+      ctx.stroke();
 
       if (rk.age >= rk.maxAge) {
         this.explode(rk.x, rk.y, rk.type, rk.scale);
@@ -1451,88 +1394,58 @@ class FireworksEngine {
       }
     }
 
-    // Shedding golden ember dust
-    for (let i = this.embers.length - 1; i >= 0; i--) {
-      const em = this.embers[i];
-      em.x += em.vx;
-      em.y += em.vy;
-      em.vy += 0.03;
-      em.alpha -= em.decay;
-      if (em.alpha <= 0.02) {
-        this.embers.splice(i, 1);
-        continue;
-      }
-      ctx.fillStyle = `rgba(255, 212, 134, ${em.alpha * 0.72})`;
-      ctx.beginPath();
-      ctx.arc(em.x, em.y, em.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Primary pyrotechnic sparks with color-temperature cooling
+    // Sparks (1 fast line stroke + tiny white-hot tip per spark)
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const sp = this.sparks[i];
+      sp.px = sp.x;
+      sp.py = sp.y;
       sp.x += sp.vx;
       sp.y += sp.vy;
       sp.vx *= sp.drag;
       sp.vy = sp.vy * sp.drag + sp.gravity;
       sp.life += 1;
 
-      const prog = sp.life / sp.maxLife;
-      sp.alpha = Math.max(0, 1 - Math.pow(prog, 1.55));
-
-      sp.trail.push({ x: sp.x, y: sp.y });
-      if (sp.trail.length > sp.maxTrail) sp.trail.shift();
-
-      if (sp.shedsEmbers && prog < 0.75 && Math.random() < 0.22 && this.embers.length < 320) {
-        this.embers.push({
-          x: sp.x,
-          y: sp.y,
-          vx: (Math.random() - 0.5) * 0.5,
-          vy: 0.2 + Math.random() * 0.5,
-          alpha: sp.alpha * 0.8,
-          decay: 0.026,
-          size: 1.15,
-        });
-      }
-
       if (sp.splitAt > 0 && sp.life >= sp.splitAt) {
-        this.spawnSecondarySplit(sp.x, sp.y, sp.endColor);
-        this.sparks.splice(i, 1);
-        continue;
-      }
-
-      if (sp.life >= sp.maxLife || sp.alpha <= 0.02) {
-        this.sparks.splice(i, 1);
-        continue;
-      }
-
-      // Color cools from primary -> warm ember endColor
-      const r = Math.round(sp.color[0] + (sp.endColor[0] - sp.color[0]) * prog);
-      const g = Math.round(sp.color[1] + (sp.endColor[1] - sp.color[1]) * prog);
-      const b = Math.round(sp.color[2] + (sp.endColor[2] - sp.color[2]) * prog);
-      const flicker = sp.strobe && Math.random() < 0.34 ? 0.24 : 1;
-      const alpha = sp.alpha * flicker;
-
-      if (sp.trail.length >= 2) {
-        for (let j = 1; j < sp.trail.length; j++) {
-          const p0 = sp.trail[j - 1];
-          const p1 = sp.trail[j];
-          const t = j / sp.trail.length;
-          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha * t * 0.86})`;
-          ctx.lineWidth = Math.max(0.65, sp.size * t);
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.stroke();
+        for (let k = 0; k < 8; k++) {
+          if (this.sparks.length >= this.maxSparks) break;
+          const a = (Math.PI * 2 * k) / 8 + (Math.random() - 0.5) * 0.2;
+          const spd = 2.0 + Math.random() * 1.4;
+          this.sparks.push({
+            x: sp.x, y: sp.y, px: sp.x, py: sp.y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            c1: sp.c2,
+            c2: [255, 168, 98],
+            drag: 0.94,
+            gravity: 0.08,
+            life: 0,
+            maxLife: 38 + Math.random() * 14,
+            size: 2.0,
+            strobe: true,
+            splitAt: 0,
+          });
         }
+        this.sparks.splice(i, 1);
+        continue;
       }
 
-      // White-hot glowing spark head
-      ctx.fillStyle = `rgba(255, 251, 240, ${alpha * 0.94})`;
+      const prog = sp.life / sp.maxLife;
+      if (prog >= 1) {
+        this.sparks.splice(i, 1);
+        continue;
+      }
+
+      const alpha = (1 - prog * prog) * (sp.strobe && Math.random() < 0.3 ? 0.24 : 1);
+      const r = (sp.c1[0] + (sp.c2[0] - sp.c1[0]) * prog) | 0;
+      const g = (sp.c1[1] + (sp.c2[1] - sp.c1[1]) * prog) | 0;
+      const b = (sp.c1[2] + (sp.c2[2] - sp.c1[2]) * prog) | 0;
+
+      ctx.strokeStyle = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+      ctx.lineWidth = Math.max(1.0, sp.size * (1 - prog * 0.45));
       ctx.beginPath();
-      ctx.arc(sp.x, sp.y, sp.size * 0.62, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(sp.px, sp.py);
+      ctx.lineTo(sp.x, sp.y);
+      ctx.stroke();
     }
 
     ctx.restore();
@@ -1625,10 +1538,9 @@ class SplitFlapPair {
    Subtle 2.5D Pointer Parallax Tilt (Desktop fine pointer only)
    ========================================================================== */
 function initHeroTilt() {
-  const finePointer = window.matchMedia("(pointer: fine)").matches;
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!finePointer || reduceMotion) return;
-
+  const fine = window.matchMedia("(pointer: fine)").matches;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!fine || reduced) return;
   const el = document.getElementById("heroInner");
   if (!el) return;
 
@@ -1637,12 +1549,16 @@ function initHeroTilt() {
   let cx = 0;
   let cy = 0;
 
-  window.addEventListener("pointermove", (e) => {
-    const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-    const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-    tx = -ny * 3.5;
-    ty = nx * 4.5;
-  });
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      tx = -ny * 3.2;
+      ty = nx * 4.2;
+    },
+    { passive: true }
+  );
 
   window.addEventListener("pointerleave", () => {
     tx = 0;
@@ -1659,16 +1575,16 @@ function initHeroTilt() {
 }
 
 /* ==========================================================================
-   Canvas 2D PNG Exporters (Greeting Card + "Năm nay tớ đã..." 28-item Card)
+   Canvas 2D PNG Exporters (Cohesive Midnight-Winter Gold Theme)
    ========================================================================== */
 function roundRectPath(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
+  const rad = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
   ctx.closePath();
 }
 
@@ -1676,13 +1592,13 @@ function wrapText(ctx, text, maxWidth) {
   const words = text.split(" ");
   const lines = [];
   let line = "";
-  for (const word of words) {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > maxWidth && line) {
+  for (const w of words) {
+    const t = line ? `${line} ${w}` : w;
+    if (ctx.measureText(t).width > maxWidth && line) {
       lines.push(line);
-      line = word;
+      line = w;
     } else {
-      line = test;
+      line = t;
     }
   }
   if (line) lines.push(line);
@@ -1718,34 +1634,32 @@ async function exportGreetingCardPNG() {
 
   const W = 1080;
   const H = 1350;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
 
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#080716");
-  bg.addColorStop(0.56, "#171229");
-  bg.addColorStop(1, "#0d0a1a");
+  bg.addColorStop(0, "#060512");
+  bg.addColorStop(0.56, "#141028");
+  bg.addColorStop(1, "#090714");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
   const halo = ctx.createRadialGradient(W / 2, H * 0.44, 40, W / 2, H * 0.44, 540);
-  halo.addColorStop(0, "rgba(246, 211, 139, 0.24)");
-  halo.addColorStop(1, "rgba(246, 211, 139, 0)");
+  halo.addColorStop(0, "rgba(245, 210, 135, 0.24)");
+  halo.addColorStop(1, "rgba(245, 210, 135, 0)");
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle snowfall dots
-  for (let i = 0; i < 80; i++) {
-    ctx.fillStyle = `rgba(255, 255, 255, ${(0.18 + Math.random() * 0.55).toFixed(2)})`;
+  for (let i = 0; i < 84; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${(0.18 + Math.random() * 0.55).toFixed(2)})`;
     ctx.beginPath();
-    ctx.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 3.2, 0, Math.PI * 2);
+    ctx.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Hairline inner frame
-  ctx.strokeStyle = "rgba(246, 211, 139, 0.34)";
+  ctx.strokeStyle = "rgba(245, 210, 135, 0.34)";
   ctx.lineWidth = 2;
   roundRectPath(ctx, 64, 64, W - 128, H - 128, 28);
   ctx.stroke();
@@ -1759,7 +1673,7 @@ async function exportGreetingCardPNG() {
   ctx.font = '600 92px "Cormorant Garamond", serif';
   ctx.fillText("Happy New Year", W / 2, 490);
 
-  ctx.fillStyle = "#f6d38b";
+  ctx.fillStyle = "#f5d287";
   ctx.font = 'italic 600 164px "Cormorant Garamond", serif';
   ctx.fillText("2027", W / 2, 650);
 
@@ -1769,11 +1683,11 @@ async function exportGreetingCardPNG() {
     ctx.fillText(ln, W / 2, 790 + idx * 52);
   });
 
-  ctx.fillStyle = "rgba(246, 211, 139, 0.72)";
+  ctx.fillStyle = "rgba(245, 210, 135, 0.72)";
   ctx.font = '600 20px "Space Grotesk", sans-serif';
   ctx.fillText("01 . 01 . 2027", W / 2, H - 130);
 
-  downloadCanvasPNG(canvas, "happy-new-year-2027.png", "Đã lưu thiệp happy-new-year-2027.png");
+  downloadCanvasPNG(c, "happy-new-year-2027.png", "Đã lưu thiệp happy-new-year-2027.png");
 }
 
 async function exportRecapPNG() {
@@ -1787,71 +1701,67 @@ async function exportRecapPNG() {
 
   const W = 1080;
   const H = 1440;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
 
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#754f39");
-  bg.addColorStop(1, "#5c3d2b");
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#050914");
+  bg.addColorStop(0.5, "#0e172c");
+  bg.addColorStop(1, "#060b16");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
+  const glow = ctx.createRadialGradient(W / 2, 220, 40, W / 2, 220, 520);
+  glow.addColorStop(0, "rgba(245, 210, 135, 0.16)");
+  glow.addColorStop(1, "rgba(245, 210, 135, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle gold-bordered inner glass panel
   const sx = 52;
   const sy = 48;
   const sw = W - 104;
   const sh = H - 96;
-  ctx.fillStyle = "#fbf6ec";
-  roundRectPath(ctx, sx, sy, sw, sh, 38);
+  ctx.fillStyle = "rgba(15, 23, 44, 0.88)";
+  ctx.strokeStyle = "rgba(245, 210, 135, 0.36)";
+  ctx.lineWidth = 2.5;
+  roundRectPath(ctx, sx, sy, sw, sh, 36);
   ctx.fill();
-
-  ctx.font = '64px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-  ctx.textAlign = "left";
-  ctx.fillText("🥐", sx + 48, sy + 122);
-  ctx.textAlign = "right";
-  ctx.fillText("☕", sx + sw - 48, sy + 122);
-  ctx.textAlign = "left";
-  ctx.fillText("🍪", sx + 44, sy + sh - 46);
-  ctx.textAlign = "right";
-  ctx.fillText("🍰", sx + sw - 44, sy + sh - 46);
+  ctx.stroke();
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#533522";
-  ctx.font = '700 68px "Quicksand", "Be Vietnam Pro", sans-serif';
-  ctx.fillText("Năm nay tớ đã...", W / 2, sy + 114);
+  ctx.fillStyle = "#f5d287";
+  ctx.font = '600 22px "Space Grotesk", sans-serif';
+  ctx.fillText(CONFIG.recapBadge, W / 2, sy + 76);
 
-  const pillW = 280;
-  ctx.fillStyle = "#7b5239";
-  roundRectPath(ctx, W / 2 - pillW / 2, sy + 138, pillW, 52, 26);
-  ctx.fill();
-  ctx.fillStyle = "#fdf8ee";
-  ctx.font = '700 24px "Quicksand", "Be Vietnam Pro", sans-serif';
-  ctx.fillText(CONFIG.recapBadge, W / 2, sy + 172);
+  ctx.fillStyle = "#f7f4ec";
+  ctx.font = '600 68px "Cormorant Garamond", serif';
+  ctx.fillText("Năm nay tớ đã...", W / 2, sy + 148);
 
-  ctx.textAlign = "left";
-  const colW = (sw - 130) / 2;
-  const startY = sy + 244;
-  const rowStep = 71;
+  const colW = (sw - 124) / 2;
+  const startY = sy + 230;
+  const rowStep = 72;
 
   CONFIG.recapItems.forEach((label, idx) => {
     const col = idx < 14 ? 0 : 1;
     const row = idx % 14;
-    const x = sx + 52 + col * (colW + 30);
+    const x = sx + 48 + col * (colW + 28);
     const y = startY + row * rowStep;
     const checked = APP.recapChecked.has(idx);
 
     ctx.beginPath();
-    ctx.arc(x + 20, y + 6, 20, 0, Math.PI * 2);
-    ctx.fillStyle = checked ? "#c87443" : "#fffdf8";
+    ctx.arc(x + 20, y + 6, 19, 0, Math.PI * 2);
+    ctx.fillStyle = checked ? "#f0c975" : "rgba(6, 10, 20, 0.55)";
     ctx.fill();
-    ctx.lineWidth = 3.2;
-    ctx.strokeStyle = checked ? "#9e5227" : "#86654d";
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = checked ? "#ffe6a8" : "rgba(245, 210, 135, 0.45)";
     ctx.stroke();
 
     if (checked) {
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 4.2;
+      ctx.strokeStyle = "#121622";
+      ctx.lineWidth = 3.8;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
@@ -1861,33 +1771,34 @@ async function exportRecapPNG() {
       ctx.stroke();
     }
 
-    ctx.fillStyle = checked ? "#6b3b1e" : "#4b3121";
-    ctx.font = '600 25px "Quicksand", "Be Vietnam Pro", sans-serif';
-    const lines = wrapText(ctx, label, colW - 56);
-    if (lines.length === 1) {
-      ctx.fillText(lines[0], x + 52, y + 15);
-    } else {
-      ctx.fillText(lines[0], x + 52, y + 2);
-      ctx.fillText(lines[1], x + 52, y + 30);
+    ctx.textAlign = "left";
+    ctx.fillStyle = checked ? "#fff7e4" : "rgba(232, 228, 218, 0.82)";
+    ctx.font = '500 24px "Be Vietnam Pro", sans-serif';
+    const lines = wrapText(ctx, label, colW - 54);
+    if (lines.length === 1) ctx.fillText(lines[0], x + 50, y + 14);
+    else {
+      ctx.fillText(lines[0], x + 50, y + 2);
+      ctx.fillText(lines[1], x + 50, y + 30);
     }
   });
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#836754";
-  ctx.font = '700 24px "Space Grotesk", sans-serif';
+  ctx.fillStyle = "#f5d287";
+  ctx.font = '600 24px "Space Grotesk", sans-serif';
   ctx.fillText(
-    `${APP.recapChecked.size}/${CONFIG.recapItems.length}${APP.toName ? ` • ${APP.toName}` : ""} • 2026`,
+    `${APP.recapChecked.size}/${CONFIG.recapItems.length}${APP.toName ? ` • ${APP.toName}` : ""} • 2026 — 2027`,
     W / 2,
-    sy + sh - 54
+    sy + sh - 52
   );
 
-  downloadCanvasPNG(canvas, "nam-nay-to-da-2026.png", "Đã lưu ảnh nam-nay-to-da-2026.png");
+  downloadCanvasPNG(c, "nam-nay-to-da-2026.png", "Đã lưu ảnh nam-nay-to-da-2026.png");
 }
 
 /* ==========================================================================
-   State, DOM & Application Controller
+   State, DOM & Midnight Ritual Controller
    ========================================================================== */
 const urlParams = parseUrlParams();
+const IS_PREVIEW_ROUTE = document.documentElement.dataset.route === "preview";
 
 const APP = {
   toName: urlParams.to || CONFIG.toName,
@@ -1897,12 +1808,13 @@ const APP = {
   previewTargetMs: 0,
   arrived: false,
   tickInterval: null,
+  ritualTimers: [],
+  wishIdx: 0,
   recapChecked: new Set(safeGetStorage(STORAGE_KEY_RECAP, [])),
   toastTimer: null,
 };
 
 const els = {
-  previewToggle: document.getElementById("previewToggle"),
   audioToggle: document.getElementById("audioToggle"),
   audioWave: document.getElementById("audioWave"),
   audioLabel: document.getElementById("audioLabel"),
@@ -1912,15 +1824,33 @@ const els = {
   heroMessage: document.getElementById("heroMessage"),
   celebrateActions: document.getElementById("celebrateActions"),
   fireworkBurstBtn: document.getElementById("fireworkBurstBtn"),
+  replayWishesBtn: document.getElementById("replayWishesBtn"),
   downloadCardBtn: document.getElementById("downloadCardBtn"),
   daysWrap: document.getElementById("flap-days-wrap"),
   colonDays: document.getElementById("colon-days"),
   recapBadge: document.getElementById("recapBadge"),
+  recapProgressFill: document.getElementById("recapProgressFill"),
   recapScore: document.getElementById("recapScore"),
   recapGrid: document.getElementById("recapGrid"),
   recapMood: document.getElementById("recapMood"),
   downloadRecapPngBtn: document.getElementById("downloadRecapPngBtn"),
   resetRecapBtn: document.getElementById("resetRecapBtn"),
+  ritualOverlay: document.getElementById("ritualOverlay"),
+  tearStage: document.getElementById("tearStage"),
+  tearHalfLeft: document.getElementById("tearHalfLeft"),
+  tearHalfRight: document.getElementById("tearHalfRight"),
+  wishDeck: document.getElementById("wishDeck"),
+  wishCard: document.getElementById("wishCard"),
+  wishStep: document.getElementById("wishStep"),
+  wishTag: document.getElementById("wishTag"),
+  wishHeadline: document.getElementById("wishHeadline"),
+  wishText: document.getElementById("wishText"),
+  wishDots: document.getElementById("wishDots"),
+  wishNextBtn: document.getElementById("wishNextBtn"),
+  wishFinalActions: document.getElementById("wishFinalActions"),
+  wishWatchBtn: document.getElementById("wishWatchBtn"),
+  wishSaveBtn: document.getElementById("wishSaveBtn"),
+  wishRestartBtn: document.getElementById("wishRestartBtn"),
   toast: document.getElementById("toast"),
 };
 
@@ -1934,14 +1864,11 @@ function showToast(msg) {
   }, 2600);
 }
 
-const audio = new AudioDirector(({ playing, muted, awaitingGesture, label }) => {
+const audio = new AudioDirector(({ playing, muted, label }) => {
   els.audioWave.classList.toggle("is-playing", playing);
   els.audioLabel.textContent = label;
   els.audioToggle.classList.toggle("is-active", !muted && playing);
   els.audioToggle.setAttribute("aria-pressed", String(!muted));
-  if (awaitingGesture && APP.arrived) {
-    showToast('Chạm "Chạm bật nhạc" để nghe Happy New Year!');
-  }
 });
 
 new Snow3DEngine(
@@ -1964,14 +1891,17 @@ const flapSeconds = new SplitFlapPair(document.getElementById("flap-seconds"));
 function getRecapMood(count) {
   if (count === 0) return "Chạm vào từng vòng tròn để đánh dấu những kỷ niệm năm 2026 nhé.";
   if (count <= 6) return "Một năm dịu nhẹ — quan trọng là giữ được năng lượng đẹp sang 2027.";
-  if (count <= 13) return "Cũng kha khá trải nghiệm đáng nhớ rồi đó, tick tiếp xem còn thiếu gì không.";
+  if (count <= 13) return "Khá nhiều trải nghiệm đáng nhớ rồi đó, tick tiếp xem còn thiếu gì không.";
   if (count <= 20) return "Một năm 2026 rực rỡ thật sự — lưu ảnh về làm kỷ niệm đi thôi.";
   return "Sống hết mình cỡ này thì 2027 chắc chắn còn tuyệt vời hơn nữa.";
 }
 
 function updateRecapStats() {
-  els.recapScore.textContent = `${APP.recapChecked.size}/${CONFIG.recapItems.length}`;
-  els.recapMood.textContent = getRecapMood(APP.recapChecked.size);
+  const total = CONFIG.recapItems.length;
+  const done = APP.recapChecked.size;
+  els.recapScore.textContent = `${done}/${total}`;
+  els.recapProgressFill.style.width = `${Math.round((done / total) * 100)}%`;
+  els.recapMood.textContent = getRecapMood(done);
 }
 
 function renderRecapChecklist() {
@@ -2025,6 +1955,118 @@ function renderRecapChecklist() {
 }
 
 /* ==========================================================================
+   Midnight 00:00 Ritual: Pull Up -> Tear 2026 Card -> Next-Gated Wishes Deck
+   ========================================================================== */
+function clearRitualTimers() {
+  APP.ritualTimers.forEach((id) => clearTimeout(id));
+  APP.ritualTimers = [];
+}
+
+function buildSnapshotHTML() {
+  const checkedIndices = Array.from(APP.recapChecked).sort((a, b) => a - b);
+  const done = checkedIndices.length;
+  const total = CONFIG.recapItems.length;
+  const previewItems = checkedIndices.slice(0, 4).map((i) => CONFIG.recapItems[i]);
+  const listHTML =
+    previewItems.length > 0
+      ? previewItems.map((t) => `<div class="snapshot-pill">✦ ${t}</div>`).join("")
+      : `<div class="snapshot-pill">✦ Một năm 2026 vừa khép lại</div>`;
+
+  return `
+    <div class="snapshot-card">
+      <div>
+        <span class="snapshot-kicker">KHÉP LẠI 2026</span>
+        <h3 class="snapshot-title">Năm nay tớ đã...</h3>
+      </div>
+      <div>
+        <div class="snapshot-count">${done}/${total}</div>
+        <p class="snapshot-sub">kỷ niệm đã được giữ lại</p>
+      </div>
+      <div class="snapshot-list">${listHTML}</div>
+      <span class="snapshot-foot">Tạm biệt 2026 • Sang trang mới</span>
+    </div>
+  `;
+}
+
+function renderWishSlide(idx, animate = true) {
+  const total = CONFIG.wishes.length;
+  const safeIdx = Math.max(0, Math.min(total - 1, idx));
+  APP.wishIdx = safeIdx;
+  const item = CONFIG.wishes[safeIdx];
+
+  els.wishStep.textContent = `${pad2(safeIdx + 1)} / ${pad2(total)}`;
+  els.wishTag.textContent = item.tag;
+  els.wishHeadline.textContent = item.headline;
+  els.wishText.textContent = item.text;
+
+  // Progress dots
+  els.wishDots.innerHTML = "";
+  for (let i = 0; i < total; i++) {
+    const dot = document.createElement("span");
+    dot.className = "wish-dot";
+    if (i < safeIdx) dot.classList.add("is-done");
+    else if (i === safeIdx) dot.classList.add("is-active");
+    els.wishDots.appendChild(dot);
+  }
+
+  const isLast = safeIdx === total - 1;
+  els.wishNextBtn.classList.toggle("is-hidden", isLast);
+  els.wishFinalActions.classList.toggle("is-hidden", !isLast);
+
+  if (animate) {
+    els.wishCard.classList.remove("is-switching");
+    void els.wishCard.offsetWidth;
+    els.wishCard.classList.add("is-switching");
+  }
+}
+
+function closeRitualOverlay() {
+  clearRitualTimers();
+  els.ritualOverlay.classList.add("is-hidden");
+  els.tearStage.classList.add("is-hidden");
+  els.tearStage.classList.remove("is-ripping");
+  els.wishDeck.classList.add("is-hidden");
+}
+
+function openWishesOnly() {
+  clearRitualTimers();
+  els.ritualOverlay.classList.remove("is-hidden");
+  els.tearStage.classList.add("is-hidden");
+  els.wishDeck.classList.remove("is-hidden");
+  renderWishSlide(0, true);
+}
+
+function startMidnightRitual() {
+  clearRitualTimers();
+  const snapHTML = buildSnapshotHTML();
+  els.tearHalfLeft.innerHTML = snapHTML;
+  els.tearHalfRight.innerHTML = snapHTML;
+
+  els.ritualOverlay.classList.remove("is-hidden");
+  els.wishDeck.classList.add("is-hidden");
+  els.tearStage.classList.remove("is-ripping");
+  els.tearStage.classList.remove("is-hidden");
+
+  // Phase 1: hold lifted card briefly, then rip cleanly down the center seam
+  APP.ritualTimers.push(
+    setTimeout(() => {
+      audio.playPaperRip();
+      els.tearStage.classList.add("is-ripping");
+    }, 1150)
+  );
+
+  // Phase 2: fade out torn halves and rise the wishes card deck (user must press Next)
+  APP.ritualTimers.push(
+    setTimeout(() => {
+      els.tearStage.classList.add("is-hidden");
+      els.tearStage.classList.remove("is-ripping");
+      els.wishDeck.classList.remove("is-hidden");
+      renderWishSlide(0, true);
+    }, 2200)
+  );
+}
+
+/* ==========================================================================
    Countdown & Celebration Controller
    ========================================================================== */
 function setCelebrateUI(active) {
@@ -2061,6 +2103,13 @@ function triggerNewYear(instant = false) {
   setCelebrateUI(true);
   fireworks.startShow();
   audio.switchToNewYear();
+
+  // Pull up "Năm nay tớ đã..." card -> rip -> wishes deck after brief opening salvo
+  APP.ritualTimers.push(
+    setTimeout(() => {
+      startMidnightRitual();
+    }, instant ? 650 : 1200)
+  );
 }
 
 function updateClock() {
@@ -2093,17 +2142,13 @@ function setMode(nextMode, previewSec = 5) {
   APP.mode = nextMode;
   APP.arrived = false;
   if (APP.tickInterval) clearInterval(APP.tickInterval);
+  closeRitualOverlay();
   fireworks.stopShow();
   setCelebrateUI(false);
 
-  const isPreview = nextMode === "preview";
-  els.previewToggle.classList.toggle("is-active", isPreview);
-  els.previewToggle.setAttribute("aria-pressed", String(isPreview));
-  els.previewToggle.textContent = isPreview ? "Quay về đếm thật" : "Xem trước 00:00";
-
-  if (isPreview) {
+  if (nextMode === "preview") {
     APP.previewTargetMs = Date.now() + previewSec * 1000;
-    els.heroSub.textContent = `Đang xem trước ${previewSec} giây cuối`;
+    els.heroSub.textContent = `Xem trước ${previewSec} giây cuối`;
     audio.startChristmas();
     updateClock();
     APP.tickInterval = setInterval(updateClock, 200);
@@ -2120,26 +2165,64 @@ function setMode(nextMode, previewSec = 5) {
 }
 
 /* ==========================================================================
-   Bootstrap & Autoplay Unlock
+   Preview Dock Wiring (ONLY runs on /preview/index.html)
+   ========================================================================== */
+function wirePreviewDock() {
+  if (!IS_PREVIEW_ROUTE) return;
+  const byId = (id) => document.getElementById(id);
+
+  byId("btnTest5s")?.addEventListener("click", () => {
+    audio.unlockFromGesture();
+    setMode("preview", 5);
+  });
+
+  byId("btnTestNow")?.addEventListener("click", () => {
+    audio.unlockFromGesture();
+    if (APP.tickInterval) clearInterval(APP.tickInterval);
+    APP.arrived = false;
+    closeRitualOverlay();
+    triggerNewYear(true);
+  });
+
+  byId("btnTestXmas")?.addEventListener("click", () => {
+    audio.muted = false;
+    audio.startChristmas();
+    showToast("Đang phát nhạc nền Giáng Sinh");
+  });
+
+  byId("btnTestAbba")?.addEventListener("click", () => {
+    audio.muted = false;
+    audio.switchToNewYear();
+    showToast("Đang phát điệp khúc Happy New Year");
+  });
+
+  byId("btnTestFirework")?.addEventListener("click", () => {
+    audio.unlockFromGesture();
+    fireworks.launchFanSalvo(3, 0.22);
+  });
+
+  byId("btnTestReset")?.addEventListener("click", () => {
+    setMode("live");
+    showToast("Đã quay về đếm ngược thật");
+  });
+}
+
+/* ==========================================================================
+   Bootstrap
    ========================================================================== */
 function init() {
   initStars();
   initHeroTilt();
   renderRecapChecklist();
+  wirePreviewDock();
 
-  // Attempt seamless autoplay immediately on load
+  // Attempt seamless Christmas autoplay immediately
   audio.tryAutoplay();
 
-  // Auto-unlock on first user gesture anywhere if browser initially blocked autoplay
-  const unlock = () => {
-    audio.unlockFromGesture();
-  };
+  // Auto-unlock audio cleanly on first gesture if browser held autoplay
+  const unlock = () => audio.unlockFromGesture();
   ["pointerdown", "touchstart", "click", "keydown"].forEach((evt) => {
     window.addEventListener(evt, unlock, { passive: true, once: true });
-  });
-
-  els.previewToggle.addEventListener("click", () => {
-    setMode(APP.mode === "live" ? "preview" : "live", 5);
   });
 
   els.audioToggle.addEventListener("click", (e) => {
@@ -2156,17 +2239,44 @@ function init() {
     fireworks.launchFanSalvo(3, 0.22);
   });
 
+  els.replayWishesBtn.addEventListener("click", () => {
+    openWishesOnly();
+  });
+
   els.downloadCardBtn.addEventListener("click", () => {
     exportGreetingCardPNG();
   });
 
-  // Tap open night sky after 00:00 to launch extra grand fireworks
+  // Wishes deck controls (MUST click Next to advance)
+  els.wishNextBtn.addEventListener("click", () => {
+    audio.playPenTick(true);
+    if (APP.wishIdx < CONFIG.wishes.length - 1) {
+      renderWishSlide(APP.wishIdx + 1, true);
+    }
+  });
+
+  els.wishWatchBtn.addEventListener("click", () => {
+    closeRitualOverlay();
+    fireworks.launchFanSalvo(4, 0.21);
+  });
+
+  els.wishSaveBtn.addEventListener("click", () => {
+    exportGreetingCardPNG();
+  });
+
+  els.wishRestartBtn.addEventListener("click", () => {
+    audio.playPenTick(true);
+    renderWishSlide(0, true);
+  });
+
+  // Tap empty night sky after 00:00 to launch extra grand fireworks
   document.addEventListener("pointerdown", (e) => {
     if (!APP.arrived) return;
-    if (e.target.closest("button, a, .recap-card")) return;
+    if (!els.ritualOverlay.classList.contains("is-hidden")) return;
+    if (e.target.closest("button, a, .recap-card, .preview-dock")) return;
     const nx = e.clientX / Math.max(1, window.innerWidth);
     const ny = Math.max(0.1, Math.min(0.4, e.clientY / Math.max(1, window.innerHeight)));
-    fireworks.launchShell(nx, ny, null, 1.15);
+    fireworks.launchShell(nx, ny, null, 1.25);
   });
 
   els.downloadRecapPngBtn.addEventListener("click", () => {
@@ -2180,11 +2290,7 @@ function init() {
     showToast("Đã xóa toàn bộ dấu tick");
   });
 
-  if (urlParams.demo) {
-    setMode("preview", 6);
-  } else {
-    setMode("live");
-  }
+  setMode("live");
 }
 
 document.addEventListener("DOMContentLoaded", init);

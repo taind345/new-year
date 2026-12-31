@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-celebrate="false">
+<html lang="vi" data-celebrate="false" data-route="main">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -9,7 +9,7 @@
     <title>2026 — 2027</title>
     <meta
       name="description"
-      content="Đếm ngược sang năm mới 2027 cùng tuyết rơi 3D, pháo hoa giao thừa và bảng tổng kết Năm nay tớ đã..."
+      content="Đếm ngược sang năm mới 2027 cùng tuyết rơi 3D, pháo hoa giao thừa và lời chúc đầu năm."
     />
     <meta name="theme-color" content="#050812" />
 
@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@600;700&family=Space+Grotesk:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Space+Grotesk:wght@600;700&display=swap"
       rel="stylesheet"
     />
 
@@ -34,40 +34,29 @@
       <div class="vignette"></div>
     </div>
 
-    <!-- Pháo hoa chân thật (nền trong suốt cộng sáng) & tuyết bokeh tiền cảnh -->
+    <!-- Pháo hoa chân thật 60fps & tuyết bokeh tiền cảnh -->
     <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
     <canvas id="snowFgCanvas" aria-hidden="true"></canvas>
 
-    <!-- Thanh điều khiển tối giản nổi trên bầu trời -->
-    <nav class="top-nav" aria-label="Điều khiển">
+    <!-- Thanh trên cùng tối giản (dành riêng cho người nhận) -->
+    <nav class="top-nav" aria-label="Điều khiển âm thanh">
       <span class="nav-mark">2026 — 2027</span>
 
-      <div class="nav-actions">
-        <button
-          id="previewToggle"
-          type="button"
-          class="glass-pill"
-          aria-pressed="false"
-        >
-          Xem trước 00:00
-        </button>
-
-        <button
-          id="audioToggle"
-          type="button"
-          class="glass-pill glass-pill--audio"
-          aria-pressed="true"
-        >
-          <span class="wave-mini" id="audioWave" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </span>
-          <span id="audioLabel">Nhạc Giáng Sinh</span>
-        </button>
-      </div>
+      <button
+        id="audioToggle"
+        type="button"
+        class="glass-pill glass-pill--audio"
+        aria-pressed="true"
+      >
+        <span class="wave-mini" id="audioWave" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span id="audioLabel">Chạm mở nhạc</span>
+      </button>
     </nav>
 
     <div class="page-shell">
-      <!-- Màn 1: Không gian đếm ngược tĩnh lặng & màn chào năm mới 2027 -->
+      <!-- Màn 1: Không gian đếm ngược & lời chào năm mới -->
       <section class="hero-stage" id="heroStage" aria-label="Đếm ngược năm mới 2027">
         <div class="hero-inner" id="heroInner">
           <p class="hero-eyebrow" id="heroEyebrow">ĐẾM NGƯỢC SANG NĂM MỚI</p>
@@ -76,7 +65,6 @@
             Chờ khoảnh khắc <em>2027</em>
           </h1>
 
-          <!-- Đồng hồ lật số 2.5D nổi trực tiếp trên bầu trời -->
           <div class="clock-deck" id="clockDeck" role="timer" aria-live="off">
             <div class="flap-group is-hidden" id="flap-days-wrap">
               <div class="flap-pair" id="flap-days"></div>
@@ -123,11 +111,10 @@
             >
               Bắn thêm pháo hoa
             </button>
-            <button
-              id="downloadCardBtn"
-              type="button"
-              class="glass-pill"
-            >
+            <button id="replayWishesBtn" type="button" class="glass-pill">
+              Đọc lại lời chúc
+            </button>
+            <button id="downloadCardBtn" type="button" class="glass-pill">
               Lưu thiệp 2027
             </button>
           </div>
@@ -138,7 +125,7 @@
         </a>
       </section>
 
-      <!-- Màn 2: Thẻ tổng kết 2.5D "Năm nay tớ đã..." -->
+      <!-- Màn 2: Thẻ "Năm nay tớ đã..." đồng bộ tông đêm mùa đông & vàng champagne -->
       <section
         class="recap-section"
         id="recapSection"
@@ -146,202 +133,83 @@
       >
         <div class="recap-card">
           <div class="recap-sheet">
-            <div class="recap-grain" aria-hidden="true"></div>
+            <div class="recap-glow-orb" aria-hidden="true"></div>
 
-            <!-- 4 hình vẽ góc dễ thương -->
+            <!-- Họa tiết mùa đông tối giản 4 góc -->
             <svg
-              class="recap-doodle doodle-croissant"
-              viewBox="0 0 96 68"
+              class="recap-ornament ornament-tl"
+              viewBox="0 0 64 64"
               aria-hidden="true"
             >
-              <g transform="rotate(-14 48 34)">
-                <path
-                  d="M12 40c4-15 16-24 36-24s32 9 36 24c-6 7-15 10-22 8-4 4-9 6-14 6s-10-2-14-6c-7 2-16-1-22-8z"
-                  fill="#df9f53"
-                  stroke="#7b4922"
-                  stroke-width="2.5"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M28 21c-2 10-1 19 6 27M48 16v38M68 21c2 10 1 19-6 27"
-                  fill="none"
-                  stroke="#8b5325"
-                  stroke-width="2.4"
-                  stroke-linecap="round"
-                />
-                <path
-                  d="M21 29c5-4 10-6 15-6M54 22c6 1 11 3 15 6"
-                  fill="none"
-                  stroke="#f7d397"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  opacity="0.8"
-                />
-              </g>
-            </svg>
-
-            <svg
-              class="recap-doodle doodle-coffee"
-              viewBox="0 0 80 96"
-              aria-hidden="true"
-            >
-              <path
-                d="M26 28c0-9 10-12 14-18 4 6 14 9 14 18"
-                fill="#fffaf0"
-                stroke="#6b4428"
-                stroke-width="2.4"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M22 31c0-6 8-8 18-8s18 2 18 8"
-                fill="#fffaf0"
-                stroke="#6b4428"
-                stroke-width="2.4"
-              />
-              <path
-                d="M20 32h40l-6 46a7 7 0 0 1-7 6H33a7 7 0 0 1-7-6z"
-                fill="#c79667"
-                stroke="#6b4428"
-                stroke-width="2.5"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M23 48h34l-3 26a5 5 0 0 1-5 4H31a5 5 0 0 1-5-4z"
-                fill="#6f4124"
-                opacity="0.88"
-              />
-              <path
-                d="M28 53l3 18"
-                stroke="#f7ead6"
-                stroke-width="3"
-                stroke-linecap="round"
-                opacity="0.45"
-              />
-              <path
-                d="M57 44c9 0 12 6 12 12s-4 13-13 13"
+              <g
                 fill="none"
-                stroke="#6b4428"
-                stroke-width="3"
+                stroke="currentColor"
+                stroke-width="1.6"
                 stroke-linecap="round"
-              />
-              <ellipse
-                cx="40"
-                cy="87"
-                rx="16"
-                ry="4"
-                fill="#d9c6ad"
-                stroke="#6b4428"
-                stroke-width="2"
-              />
+              >
+                <path d="M32 10v44M10 32h44M16.5 16.5l31 31M47.5 16.5l-31 31" />
+                <path d="M32 17l-4-4M32 17l4-4M32 47l-4 4M32 47l4 4" />
+                <path d="M17 32l-4-4M17 32l-4 4M47 32l4-4M47 32l4 4" />
+              </g>
+              <circle cx="32" cy="32" r="2.6" fill="currentColor" />
             </svg>
 
             <svg
-              class="recap-doodle doodle-cookies"
-              viewBox="0 0 96 70"
+              class="recap-ornament ornament-tr"
+              viewBox="0 0 64 64"
               aria-hidden="true"
             >
-              <g transform="translate(8, 12)">
-                <ellipse
-                  cx="48"
-                  cy="40"
-                  rx="28"
-                  ry="15"
-                  fill="#c98e54"
-                  stroke="#6c401e"
-                  stroke-width="2.4"
-                />
-                <circle cx="38" cy="37" r="3" fill="#4f2d14" />
-                <circle cx="52" cy="33" r="2.8" fill="#4f2d14" />
-                <circle cx="60" cy="42" r="2.6" fill="#4f2d14" />
-                <circle cx="44" cy="46" r="2.5" fill="#4f2d14" />
-              </g>
-              <g transform="rotate(-18 32 32)">
-                <ellipse
-                  cx="32"
-                  cy="32"
-                  rx="26"
-                  ry="19"
-                  fill="#d99f62"
-                  stroke="#6c401e"
-                  stroke-width="2.4"
-                />
-                <circle cx="21" cy="27" r="3.2" fill="#4a2912" />
-                <circle cx="35" cy="22" r="2.8" fill="#4a2912" />
-                <circle cx="43" cy="33" r="3" fill="#4a2912" />
-                <circle cx="26" cy="39" r="2.7" fill="#4a2912" />
-                <circle cx="38" cy="41" r="2.2" fill="#4a2912" />
-              </g>
-            </svg>
-
-            <svg
-              class="recap-doodle doodle-cake"
-              viewBox="0 0 92 78"
-              aria-hidden="true"
-            >
-              <ellipse
-                cx="46"
-                cy="65"
-                rx="36"
-                ry="8"
-                fill="#e7dcc9"
-                stroke="#6e472b"
-                stroke-width="2.2"
-              />
               <path
-                d="M16 36L52 24l24 14v24l-32 8-28-10z"
-                fill="#fffaf1"
-                stroke="#6e472b"
-                stroke-width="2.4"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M16 45l28 10 32-8v6l-32 8-28-10z"
-                fill="#f3a6b8"
+                d="M40 16a18 18 0 1 0 10 30 14 14 0 1 1-10-30z"
+                fill="currentColor"
                 opacity="0.88"
               />
               <path
-                d="M44 50v20"
-                stroke="#6e472b"
-                stroke-width="2.2"
-                opacity="0.45"
+                d="M46 15l1.4 3.6L51 20l-3.6 1.4L46 25l-1.4-3.6L41 20l3.6-1.4z"
+                fill="currentColor"
               />
-              <circle
-                cx="36"
-                cy="27"
-                r="6"
-                fill="#dc4a55"
-                stroke="#7c2128"
-                stroke-width="1.8"
-              />
-              <circle
-                cx="49"
-                cy="22"
-                r="6.5"
-                fill="#e3525d"
-                stroke="#7c2128"
-                stroke-width="1.8"
-              />
-              <circle
-                cx="62"
-                cy="27"
-                r="5.5"
-                fill="#dc4a55"
-                stroke="#7c2128"
-                stroke-width="1.8"
+            </svg>
+
+            <svg
+              class="recap-ornament ornament-bl"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <path
+                d="M28 18l2.5 8.5L39 29l-8.5 2.5L28 40l-2.5-8.5L17 29l8.5-2.5z"
+                fill="currentColor"
+                opacity="0.85"
               />
               <path
-                d="M35 21l2-3 2 3M48 15l2-3 2 3M61 21l2-3 2 3"
-                stroke="#3b7a3f"
-                stroke-width="2"
-                stroke-linecap="round"
+                d="M44 36l1.3 4.2L49.5 42l-4.2 1.3L44 47.5l-1.3-4.2L38.5 42l4.2-1.3z"
+                fill="currentColor"
+                opacity="0.55"
               />
+            </svg>
+
+            <svg
+              class="recap-ornament ornament-br"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <g
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              >
+                <circle cx="32" cy="32" r="14" stroke-dasharray="3 5" opacity="0.7" />
+                <path d="M32 10l2.2 6.8L41 19l-6.8 2.2L32 28l-2.2-6.8L23 19l6.8-2.2z" fill="currentColor" stroke="none" />
+              </g>
             </svg>
 
             <div class="recap-head">
+              <span class="recap-kicker" id="recapBadge">2026 RECAP</span>
               <h2 class="recap-title">Năm nay tớ đã...</h2>
-              <div class="recap-meta-pills">
-                <span class="recap-badge" id="recapBadge">2026 RECAP</span>
+              <div class="recap-progress-wrap">
+                <div class="recap-progress-bar">
+                  <div class="recap-progress-fill" id="recapProgressFill"></div>
+                </div>
                 <span class="recap-score" id="recapScore">0/28</span>
               </div>
             </div>
@@ -372,6 +240,77 @@
           </div>
         </div>
       </section>
+    </div>
+
+    <!-- Nghi thức 00:00: Kéo thẻ "Năm nay tớ đã..." lên -> Xé đôi 2.5D -> Chuỗi lời chúc bấm Next -->
+    <div
+      class="ritual-overlay is-hidden"
+      id="ritualOverlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Khép lại 2026 và lời chúc 2027"
+    >
+      <div class="ritual-backdrop"></div>
+
+      <!-- Giai đoạn 1: Thẻ 2026 bị kéo lên & xé làm đôi theo đường răng cưa -->
+      <div class="tear-stage is-hidden" id="tearStage">
+        <div class="tear-half tear-half--left" id="tearHalfLeft"></div>
+        <div class="tear-half tear-half--right" id="tearHalfRight"></div>
+        <span class="tear-seam-spark" id="tearSeamSpark" aria-hidden="true"></span>
+      </div>
+
+      <!-- Giai đoạn 2: Tập thẻ lời chúc năm mới (nhấn Tiếp theo để sang câu sau) -->
+      <div class="wish-deck is-hidden" id="wishDeck">
+        <div class="wish-card" id="wishCard">
+          <div class="wish-top">
+            <span class="wish-step" id="wishStep">01 / 06</span>
+            <span class="wish-tag" id="wishTag">CHÀO 2027</span>
+          </div>
+
+          <div class="wish-body">
+            <h3 class="wish-headline" id="wishHeadline"></h3>
+            <p class="wish-text" id="wishText"></p>
+          </div>
+
+          <div class="wish-dots" id="wishDots" aria-hidden="true"></div>
+
+          <div class="wish-actions" id="wishActions">
+            <button
+              type="button"
+              id="wishNextBtn"
+              class="wish-btn-primary"
+            >
+              Tiếp theo →
+            </button>
+
+            <div class="wish-final-actions is-hidden" id="wishFinalActions">
+              <button
+                type="button"
+                id="wishWatchBtn"
+                class="wish-btn-primary"
+              >
+                Ngắm pháo hoa
+              </button>
+              <div class="wish-final-sub">
+                <button
+                  type="button"
+                  id="wishSaveBtn"
+                  class="wish-btn-secondary"
+                >
+                  Lưu thiệp 2027
+                </button>
+                <button
+                  type="button"
+                  id="wishRestartBtn"
+                  class="wish-btn-secondary"
+                >
+                  Đọc lại
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
