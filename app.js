@@ -17,8 +17,10 @@ const CONFIG = {
   // Đích đếm ngược (GMT+7)
   targetISO: "2027-01-01T00:00:00+07:00",
 
-  // Nhạc nền Giáng Sinh tùy chọn (để trống "" để dùng bản phối Felt Piano Giáng Sinh sạch, không lỗi)
-  christmasMusicUrl: "",
+  // Nhạc nền trước 00:00 (đã nối sẵn bản Piano Happy New Year bạn gửi)
+  christmasMusicUrl: `${BASE_PATH}/happy-new-year-piano.mp3`,
+  // Bỏ qua 2 giây im lặng đầu file để tiếng piano vang lên ngay
+  christmasStartSec: 2.0,
 
   // Nhạc giao thừa lúc 00:00:00 (đúng đoạn điệp khúc ABBA gốc)
   newYearMusicUrl: `${BASE_PATH}/happy-new-year.mp3`,
@@ -190,6 +192,9 @@ class AudioDirector {
     this.xmasNodes = new Set();
     this.xmasSongIdx = 0;
     this.xmasAudioEl = null;
+    this.xmasAudioFailed = false;
+    this.xmasFadeTimer = null;
+    this.xmasStartSec = Number(CONFIG.christmasStartSec) || 0;
 
     this.nyAudioEl = null;
     this.nyAudioFailed = false;
@@ -198,9 +203,17 @@ class AudioDirector {
 
     if (CONFIG.christmasMusicUrl && CONFIG.christmasMusicUrl.trim()) {
       this.xmasAudioEl = new Audio(CONFIG.christmasMusicUrl.trim());
-      this.xmasAudioEl.loop = true;
       this.xmasAudioEl.preload = "auto";
       this.xmasAudioEl.volume = 0;
+      this.xmasAudioEl.addEventListener("ended", () => {
+        if (this.phase !== "christmas" || this.muted) return;
+        this.seekAudio(this.xmasAudioEl, this.xmasStartSec).then(() => {
+          this.xmasAudioEl.play().catch(() => {});
+        });
+      });
+      this.xmasAudioEl.addEventListener("error", () => {
+        this.xmasAudioFailed = true;
+      });
     }
 
     if (CONFIG.newYearMusicUrl && CONFIG.newYearMusicUrl.trim()) {
@@ -221,7 +234,7 @@ class AudioDirector {
 
   emit() {
     if (!this.onStatusChange) return;
-    let label = "Nhạc Giáng Sinh";
+    let label = "Piano Theme";
     if (this.muted) label = "Đã tắt tiếng";
     else if (this.phase === "newyear") label = "Happy New Year";
     this.onStatusChange({
@@ -277,19 +290,19 @@ class AudioDirector {
     });
   }
 
-  fadeVolume(el, from, to, durationMs, onDone) {
-    if (this.nyFadeTimer) clearInterval(this.nyFadeTimer);
+  fadeVolume(el, from, to, durationMs, onDone, timerKey = "nyFadeTimer") {
+    if (this[timerKey]) clearInterval(this[timerKey]);
     const stepMs = 30;
     const steps = Math.max(1, Math.round(durationMs / stepMs));
     let i = 0;
     el.volume = from;
-    this.nyFadeTimer = setInterval(() => {
+    this[timerKey] = setInterval(() => {
       i += 1;
       const t = Math.min(1, i / steps);
       el.volume = Number((from + (to - from) * t).toFixed(3));
       if (t >= 1) {
-        clearInterval(this.nyFadeTimer);
-        this.nyFadeTimer = null;
+        clearInterval(this[timerKey]);
+        this[timerKey] = null;
         if (onDone) onDone();
       }
     }, stepMs);
@@ -562,8 +575,27 @@ class AudioDirector {
       this.xmasTimer = null;
     }
     if (this.xmasAudioEl) {
-      this.xmasAudioEl.pause();
-      this.xmasAudioEl.volume = 0;
+      if (this.xmasFadeTimer) {
+        clearInterval(this.xmasFadeTimer);
+        this.xmasFadeTimer = null;
+      }
+      const el = this.xmasAudioEl;
+      if (!el.paused && fadeMs > 0 && el.volume > 0.02) {
+        this.fadeVolume(
+          el,
+          el.volume,
+          0,
+          fadeMs,
+          () => {
+            el.pause();
+            el.volume = 0;
+          },
+          "xmasFadeTimer"
+        );
+      } else {
+        el.pause();
+        el.volume = 0;
+      }
     }
     if (this.xmasBus && this.ctx) {
       const bus = this.xmasBus;
@@ -628,28 +660,42 @@ class AudioDirector {
       return Promise.resolve(false);
     }
 
-    if (this.xmasAudioEl) {
-      const p = this.xmasAudioEl.play();
-      if (p && typeof p.then === "function") {
-        return p
+    if (this.xmasAudioEl && !this.xmasAudioFailed) {
+      const el = this.xmasAudioEl;
+      const startPlay = () =>
+        el
+          .play()
           .then(() => {
-            this.fadeVolume(this.xmasAudioEl, 0, 0.72, 650);
+            this.fadeVolume(el, 0, 0.72, 600, null, "xmasFadeTimer");
             this.playing = true;
             this.awaitingGesture = false;
             this.emit();
             return true;
           })
-          .catch(() => {
-            this.playing = false;
-            this.awaitingGesture = true;
-            this.emit();
+          .catch((err) => {
+            if (err && err.name === "NotAllowedError") {
+              this.playing = false;
+              this.awaitingGesture = true;
+              this.emit();
+              return false;
+            }
+            this.xmasAudioFailed = true;
             return false;
           });
+
+      if (el.readyState >= 1) {
+        try {
+          const max = Number.isFinite(el.duration)
+            ? Math.max(0, el.duration - 1)
+            : this.xmasStartSec;
+          el.currentTime = Math.min(this.xmasStartSec, max);
+        } catch {
+          // ignore
+        }
+        return startPlay();
       }
-      this.playing = true;
-      this.awaitingGesture = false;
-      this.emit();
-      return Promise.resolve(true);
+
+      return this.seekAudio(el, this.xmasStartSec).then(() => startPlay());
     }
 
     // IMPORTANT: call ensureContext() + ctx.resume() synchronously inside user gesture
@@ -1905,10 +1951,10 @@ function showToast(msg) {
 }
 
 const audio = new AudioDirector(({ playing, muted, label }) => {
-  els.audioWave.classList.toggle("is-playing", playing);
-  els.audioLabel.textContent = label;
-  els.audioToggle.classList.toggle("is-active", !muted && playing);
-  els.audioToggle.setAttribute("aria-pressed", String(!muted));
+  els.audioWave?.classList.toggle("is-playing", playing);
+  if (els.audioLabel) els.audioLabel.textContent = label;
+  els.audioToggle?.classList.toggle("is-active", !muted && playing);
+  els.audioToggle?.setAttribute("aria-pressed", String(!muted));
 });
 
 new Snow3DEngine(
@@ -2358,7 +2404,7 @@ function wirePreviewDock() {
   byId("btnTestXmas")?.addEventListener("click", () => {
     audio.muted = false;
     audio.startChristmas(true);
-    showToast("Đang phát nhạc nền Giáng Sinh");
+    showToast("Đang phát nhạc nền Piano");
   });
 
   byId("btnTestAbba")?.addEventListener("click", () => {
@@ -2457,7 +2503,7 @@ function init() {
     window.addEventListener(evt, tryUnlock, { passive: true, capture: true });
   });
 
-  els.audioToggle.addEventListener("click", (e) => {
+  els.audioToggle?.addEventListener("click", (e) => {
     e.stopPropagation();
     if (audio.awaitingGesture && !audio.muted) {
       audio.tryAutoplay();
@@ -2466,43 +2512,43 @@ function init() {
     }
   });
 
-  els.fireworkBurstBtn.addEventListener("click", () => {
+  els.fireworkBurstBtn?.addEventListener("click", () => {
     audio.unlockFromGesture();
     fireworks.launchFanSalvo(3, 0.22);
   });
 
-  els.replayWishesBtn.addEventListener("click", () => {
+  els.replayWishesBtn?.addEventListener("click", () => {
     openWishesOnly();
   });
 
-  els.downloadCardBtn.addEventListener("click", () => {
+  els.downloadCardBtn?.addEventListener("click", () => {
     exportGreetingCardPNG();
   });
 
   // Wishes deck controls (3D fly-off + spring-in transition)
-  els.wishNextBtn.addEventListener("click", () => {
+  els.wishNextBtn?.addEventListener("click", () => {
     if (APP.wishIdx < CONFIG.wishes.length - 1) {
       advanceWishSlide(APP.wishIdx + 1);
     }
   });
 
-  els.wishWatchBtn.addEventListener("click", () => {
+  els.wishWatchBtn?.addEventListener("click", () => {
     closeRitualOverlay();
     fireworks.launchFanSalvo(4, 0.21);
   });
 
-  els.wishSaveBtn.addEventListener("click", () => {
+  els.wishSaveBtn?.addEventListener("click", () => {
     exportGreetingCardPNG();
   });
 
-  els.wishRestartBtn.addEventListener("click", () => {
+  els.wishRestartBtn?.addEventListener("click", () => {
     advanceWishSlide(0);
   });
 
   // Tap empty night sky after 00:00 to launch extra grand fireworks
   document.addEventListener("pointerdown", (e) => {
     if (!APP.arrived) return;
-    if (!els.ritualOverlay.classList.contains("is-hidden")) return;
+    if (els.ritualOverlay && !els.ritualOverlay.classList.contains("is-hidden")) return;
     if (els.nameGate && !els.nameGate.classList.contains("is-hidden")) return;
     if (e.target.closest("button, a, .recap-card, .preview-dock")) return;
     const nx = e.clientX / Math.max(1, window.innerWidth);
@@ -2516,7 +2562,7 @@ function init() {
     showToast("Đã lưu bảng Năm nay tớ đã...!");
   });
 
-  els.resetRecapBtn.addEventListener("click", () => {
+  els.resetRecapBtn?.addEventListener("click", () => {
     APP.recapChecked.clear();
     safeSetStorage(STORAGE_KEY_RECAP, []);
     renderRecapChecklist();
@@ -2537,4 +2583,8 @@ function init() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", init);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
