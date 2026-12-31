@@ -24,41 +24,41 @@ const CONFIG = {
   newYearMusicUrl: `${BASE_PATH}/happy-new-year.mp3`,
   newYearStartSec: 46.8,
 
-  // Lời nhắn ngắn gọn hiện sau nghi thức lời chúc
+  // Lời nhắn ngắn gọn, tự nhiên hiện trên màn hình Happy New Year
   message:
-    "Chúc năm 2027 thật nhiều niềm vui, ít deadline, ngủ đủ giấc và mọi điều tốt đẹp đều ghé tới nhé.",
+    "Sang 2027 rồi nè. Chúc năm mới ngủ đủ giấc, bớt deadline, tiền vô đều đều và lúc nào cũng giữ được mood vui vẻ nhé.",
 
-  // Chuỗi lời chúc hiện lần lượt sau khi xé nháp thẻ 2026 (bắt buộc nhấn Tiếp theo)
+  // Chuỗi lời chúc viết tự nhiên kiểu bạn bè (nhấn Tiếp theo để đọc từng tấm)
   wishes: [
     {
-      tag: "KHÉP LẠI 2026",
-      headline: "Xé nháp hết nhé",
-      text: "Mọi mệt mỏi, deadline hay những ngày hơi chông chênh của 2026 cứ để lại đây. Từ giây phút này mình bước sang trang giấy mới nhẹ tênh.",
+      tag: "TẠM BIỆT 2026",
+      headline: "Xé nháp nha",
+      text: "Năm cũ có chuyện gì hơi mệt hay chưa ưng ý thì bỏ lại hết ở 2026 nha. Coi như xé nháp, từ giờ bắt đầu lại từ trang trắng.",
     },
     {
-      tag: "CHÚC 01",
-      headline: "Ngủ ngon & đủ giấc",
-      text: "Mong năm 2027 bạn ít phải thức khuya chạy việc hơn, tối đặt lưng xuống là ngủ thẳng một giấc tới sáng.",
+      tag: "01",
+      headline: "Bớt thức khuya lại",
+      text: "Chúc năm nay ít phải dí deadline lúc nửa đêm hơn, đặt lưng xuống là ngủ ngon tới sáng, sáng dậy đỡ phải tắt cả chục cái báo thức.",
     },
     {
-      tag: "CHÚC 02",
-      headline: "Nhiều niềm vui nhỏ",
-      text: "Quán quen luôn còn bàn đẹp, ly nước gọi đúng vị ngọt, ra đường gặp đèn xanh và thời tiết dễ chịu vào đúng những ngày bạn cần đi chơi.",
+      tag: "02",
+      headline: "Vui mấy chuyện nhỏ xíu",
+      text: "Chúc đi quán quen luôn còn chỗ ngồi đẹp, order nước đúng ý, ra đường gặp đèn xanh và trời mát đúng hôm bạn muốn đi chơi.",
     },
     {
-      tag: "CHÚC 03",
-      headline: "Công việc hanh thông",
-      text: "Mọi dự định bạn đang ấp ủ đều đi đúng hướng, gặp người dễ thương đồng hành và ví tiền lúc nào cũng rủng rỉnh hơn năm cũ.",
+      tag: "03",
+      headline: "Mọi thứ trôi chảy",
+      text: "Mấy kế hoạch bạn đang tính trong đầu mong là năm nay suôn sẻ hết, làm đâu được đó, ví dày hơn năm ngoái một khúc.",
     },
     {
-      tag: "CHÚC 04",
-      headline: "Luôn giữ mood tốt",
-      text: "Nếu thỉnh thoảng có một ngày hơi mệt thì cũng không sao — cứ nghỉ một chút rồi lại vui vẻ, năng lượng như chính bạn vẫn thế nhé.",
+      tag: "04",
+      headline: "Cứ thoải mái thôi",
+      text: "Mấy hôm lười hay hơi xuống mood thì cứ nghỉ ngơi cho khỏe, đừng tự ép mình quá. Vui vẻ, nhẹ đầu vẫn là quan trọng nhất.",
     },
     {
       tag: "CHÀO 2027",
       headline: "Happy New Year 2027",
-      text: "Chúc bạn một năm mới rực rỡ, bình an và thật nhiều kỷ niệm đáng nhớ. Bây giờ thì ngước lên ngắm pháo hoa thôi!",
+      text: "Nói ngắn gọn vậy thôi — chúc bạn năm mới thật ổn, thật vui và có thêm nhiều kỷ niệm hay ho nha. Giờ thì ngắm pháo hoa thôi!",
     },
   ],
 
@@ -947,30 +947,30 @@ class Snow3DEngine {
 
   seedFlakes() {
     const isMobile = window.innerWidth < 680;
-    const count = isMobile ? 68 : 130;
-    const fgCount = isMobile ? 10 : 18;
+    const count = isMobile ? 120 : 230;
+    const fgCount = isMobile ? 18 : 32;
     this.flakes = [];
 
     for (let i = 0; i < count; i++) {
       const isForeground = i < fgCount;
-      const z = isForeground ? 0.28 + Math.random() * 0.26 : 0.6 + Math.random() * 1.9;
+      const z = isForeground ? 0.24 + Math.random() * 0.28 : 0.52 + Math.random() * 1.85;
       this.flakes.push({
         x: Math.random() * this.width,
         y: Math.random() * this.height,
         z,
         isForeground,
-        isCrystal: !isForeground && z < 1.18 && Math.random() < 0.36,
+        isCrystal: !isForeground && z < 1.24 && Math.random() < 0.42,
         phase: Math.random() * Math.PI * 2,
-        swaySpeed: 0.4 + Math.random() * 0.75,
-        swayAmp: (12 + Math.random() * 22) / z,
-        fallBase: (32 + Math.random() * 24) / z,
+        swaySpeed: 0.65 + Math.random() * 1.0,
+        swayAmp: (20 + Math.random() * 34) / z,
+        fallBase: (58 + Math.random() * 44) / z,
         rot: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.02,
+        rotSpeed: (Math.random() - 0.5) * 0.032,
         tumble: Math.random() * Math.PI * 2,
-        tumbleSpeed: 0.008 + Math.random() * 0.018,
+        tumbleSpeed: 0.012 + Math.random() * 0.024,
         alpha: isForeground
-          ? 0.22 + Math.random() * 0.22
-          : Math.min(0.9, 0.32 + (1 / z) * 0.34),
+          ? 0.28 + Math.random() * 0.26
+          : Math.min(0.95, 0.42 + (1 / z) * 0.36),
       });
     }
   }
@@ -979,9 +979,10 @@ class Snow3DEngine {
     requestAnimationFrame(() => this.loop());
     if (!this.bgCtx || !this.fgCtx) return;
 
-    this.time += 0.012;
-    this.pointerX += (this.targetPointerX - this.pointerX) * 0.04;
-    const wind = Math.sin(this.time * 0.38) * 0.6 + Math.sin(this.time * 0.14) * 0.4;
+    this.time += 0.018;
+    this.pointerX += (this.targetPointerX - this.pointerX) * 0.05;
+    // Livelier winter wind sweep
+    const wind = 0.95 + Math.sin(this.time * 0.45) * 0.85 + Math.sin(this.time * 0.16) * 0.55;
 
     this.bgCtx.clearRect(0, 0, this.width, this.height);
     this.fgCtx.clearRect(0, 0, this.width, this.height);
@@ -989,25 +990,25 @@ class Snow3DEngine {
     for (let i = 0; i < this.flakes.length; i++) {
       const f = this.flakes[i];
       if (!this.reduceMotion) {
-        f.y += f.fallBase * 0.022;
+        f.y += f.fallBase * 0.028;
         f.x +=
-          ((wind * 26) / f.z + Math.sin(this.time * f.swaySpeed + f.phase) * f.swayAmp * 0.34) *
-          0.016;
-        if (f.y > this.height + 40) {
-          f.y = -32;
-          f.x = Math.random() * this.width;
+          ((wind * 42) / f.z + Math.sin(this.time * f.swaySpeed + f.phase) * f.swayAmp * 0.42) *
+          0.018;
+        if (f.y > this.height + 44) {
+          f.y = -34;
+          f.x = Math.random() * (this.width + 120) - 80;
         }
-        if (f.x > this.width + 44) f.x = -36;
-        if (f.x < -44) f.x = this.width + 36;
+        if (f.x > this.width + 52) f.x = -40;
+        if (f.x < -90) f.x = this.width + 40;
       }
 
-      const px = f.x - this.pointerX * (24 / f.z);
+      const px = f.x - this.pointerX * (28 / f.z);
       const ctx = f.isForeground ? this.fgCtx : this.bgCtx;
 
       if (f.isCrystal) {
         f.rot += f.rotSpeed;
         f.tumble += f.tumbleSpeed;
-        const size = (12 / f.z) * 1.6;
+        const size = (13 / f.z) * 1.72;
         ctx.save();
         ctx.globalAlpha = f.alpha;
         ctx.translate(px, f.y);
@@ -1017,7 +1018,7 @@ class Snow3DEngine {
         ctx.restore();
       } else {
         ctx.globalAlpha = f.alpha;
-        const size = f.isForeground ? (15 / f.z) * 0.56 : Math.max(2.6, 8.2 / f.z);
+        const size = f.isForeground ? (17 / f.z) * 0.58 : Math.max(3.0, 9.2 / f.z);
         ctx.drawImage(
           f.isForeground ? this.bokehSprite : this.softSprite,
           px - size / 2,
@@ -1863,6 +1864,7 @@ const APP = {
   tickInterval: null,
   ritualTimers: [],
   wishIdx: 0,
+  wishAnimating: false,
   recapChecked: new Set(safeGetStorage(STORAGE_KEY_RECAP, [])),
   recapTorn: Boolean(safeGetStorage(STORAGE_KEY_TORN, false)),
   toastTimer: null,
@@ -1874,6 +1876,7 @@ const els = {
   audioLabel: document.getElementById("audioLabel"),
   heroEyebrow: document.getElementById("heroEyebrow"),
   heroTitle: document.getElementById("heroTitle"),
+  clockDeck: document.getElementById("clockDeck"),
   heroSub: document.getElementById("heroSub"),
   heroMessage: document.getElementById("heroMessage"),
   celebrateActions: document.getElementById("celebrateActions"),
@@ -2071,19 +2074,49 @@ function renderWishSlide(idx, animate = true) {
   els.wishNextBtn.classList.toggle("is-hidden", isLast);
   els.wishFinalActions.classList.toggle("is-hidden", !isLast);
 
+  // Subtle stack depth feedback: fewer back cards as you reach the end
+  const remaining = total - 1 - safeIdx;
+  const back1 = els.wishDeck?.querySelector(".wish-stack-back--1");
+  const back2 = els.wishDeck?.querySelector(".wish-stack-back--2");
+  if (back1) back1.style.opacity = remaining >= 1 ? "0.78" : "0";
+  if (back2) back2.style.opacity = remaining >= 2 ? "0.48" : "0";
+
   if (animate) {
-    els.wishCard.classList.remove("is-switching");
+    els.wishCard.classList.remove("is-leaving", "is-entering");
     void els.wishCard.offsetWidth;
-    els.wishCard.classList.add("is-switching");
+    els.wishCard.classList.add("is-entering");
   }
+}
+
+function advanceWishSlide(targetIdx) {
+  if (APP.wishAnimating) return;
+  APP.wishAnimating = true;
+  audio.playPenTick(true);
+
+  els.wishCard.classList.remove("is-entering");
+  void els.wishCard.offsetWidth;
+  els.wishCard.classList.add("is-leaving");
+
+  APP.ritualTimers.push(
+    setTimeout(() => {
+      renderWishSlide(targetIdx, true);
+      APP.ritualTimers.push(
+        setTimeout(() => {
+          APP.wishAnimating = false;
+        }, 420)
+      );
+    }, 260)
+  );
 }
 
 function closeRitualOverlay() {
   clearRitualTimers();
+  APP.wishAnimating = false;
   els.ritualOverlay.classList.add("is-hidden");
   els.tearStage.classList.add("is-hidden");
   els.tearStage.classList.remove("is-ripping");
   els.wishDeck.classList.add("is-hidden");
+  els.wishCard.classList.remove("is-leaving", "is-entering");
 }
 
 function openWishesOnly() {
@@ -2162,7 +2195,7 @@ function startMidnightRitual() {
 /* ==========================================================================
    Countdown & Celebration Controller
    ========================================================================== */
-function setCelebrateUI(active) {
+function setCelebrateUI(active, instantCollapse = false) {
   document.documentElement.setAttribute("data-celebrate", String(active));
   if (active) {
     els.heroEyebrow.textContent = APP.toName
@@ -2173,12 +2206,23 @@ function setCelebrateUI(active) {
     els.heroMessage.textContent = APP.message;
     els.heroMessage.classList.remove("is-hidden");
     els.celebrateActions.classList.remove("is-hidden");
+
+    if (instantCollapse) {
+      els.clockDeck?.classList.add("is-celebrating");
+    } else {
+      APP.ritualTimers.push(
+        setTimeout(() => {
+          els.clockDeck?.classList.add("is-celebrating");
+        }, 900)
+      );
+    }
   } else {
     els.heroEyebrow.textContent = "ĐẾM NGƯỢC SANG NĂM MỚI";
     els.heroTitle.innerHTML = "Chờ khoảnh khắc <em>2027</em>";
     els.heroSub.classList.remove("is-hidden");
     els.heroMessage.classList.add("is-hidden");
     els.celebrateActions.classList.add("is-hidden");
+    els.clockDeck?.classList.remove("is-celebrating");
   }
 }
 
@@ -2193,12 +2237,13 @@ function triggerNewYear(instant = false) {
   els.daysWrap.classList.add("is-hidden");
   els.colonDays.classList.add("is-hidden");
 
-  setCelebrateUI(true);
+  const alreadyTorn = !IS_PREVIEW_ROUTE && APP.recapTorn;
+  setCelebrateUI(true, instant || alreadyTorn);
   fireworks.startShow();
   audio.switchToNewYear();
 
-  // On main route, if already torn/erased in this browser, do not replay the tear ritual
-  if (!IS_PREVIEW_ROUTE && APP.recapTorn) {
+  // On main route, if already torn/erased in this browser, stay cleanly on Happy New Year screen
+  if (alreadyTorn) {
     applyErasedState(true);
     return;
   }
@@ -2318,9 +2363,6 @@ function init() {
   renderRecapChecklist();
   wirePreviewDock();
 
-  // Attempt seamless Christmas autoplay immediately
-  audio.tryAutoplay();
-
   // Auto-unlock audio cleanly on first gesture if browser held autoplay
   const unlock = () => audio.unlockFromGesture();
   ["pointerdown", "touchstart", "click", "keydown"].forEach((evt) => {
@@ -2349,11 +2391,10 @@ function init() {
     exportGreetingCardPNG();
   });
 
-  // Wishes deck controls (MUST click Next to advance)
+  // Wishes deck controls (3D fly-off + spring-in transition)
   els.wishNextBtn.addEventListener("click", () => {
-    audio.playPenTick(true);
     if (APP.wishIdx < CONFIG.wishes.length - 1) {
-      renderWishSlide(APP.wishIdx + 1, true);
+      advanceWishSlide(APP.wishIdx + 1);
     }
   });
 
@@ -2367,8 +2408,7 @@ function init() {
   });
 
   els.wishRestartBtn.addEventListener("click", () => {
-    audio.playPenTick(true);
-    renderWishSlide(0, true);
+    advanceWishSlide(0);
   });
 
   // Tap empty night sky after 00:00 to launch extra grand fireworks
@@ -2411,6 +2451,7 @@ function init() {
     applyErasedState(true);
   }
 
+  // Run setMode BEFORE autoplay so revisiting after 00:00 goes straight to Happy New Year music!
   setMode("live");
 }
 
