@@ -1376,7 +1376,8 @@ a {
 /* ==========================================================================
    Preview Route Floating Test Dock (ONLY in /preview/index.html)
    ========================================================================== */
-[data-route="main"] .preview-dock {
+[data-route="main"] .preview-dock,
+#audioToggle {
   display: none !important;
 }
 

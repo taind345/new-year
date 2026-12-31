@@ -250,6 +250,9 @@ class AudioDirector {
     this.phase = "christmas"; // "christmas" | "newyear"
     this.playing = false;
     this.awaitingGesture = false;
+    this.pendingPlayEl = null;
+    this.pendingPlayPromise = null;
+    this.mutedPrimedEl = null;
 
     this.xmasSessionId = 0;
     this.xmasBus = null;
@@ -652,7 +655,11 @@ class AudioDirector {
         clearInterval(this.xmasFadeTimer);
         this.xmasFadeTimer = null;
       }
+      if (this.mutedPrimedEl === this.xmasAudioEl) {
+        this.mutedPrimedEl = null;
+      }
       const el = this.xmasAudioEl;
+      el.muted = false;
       if (!el.paused && fadeMs > 0 && el.volume > 0.02) {
         this.fadeVolume(
           el,
@@ -709,8 +716,13 @@ class AudioDirector {
     return true;
   }
 
-  playTrackFrom(el, startSec, targetVol, fadeMs, fadeKey, failKey) {
+  playTrackFrom(el, startSec, targetVol, fadeMs, fadeKey) {
     if (!el) return Promise.resolve(false);
+
+    // Prevent pointerdown/click burst from aborting an in-flight play() call
+    if (this.pendingPlayEl === el && this.pendingPlayPromise) {
+      return this.pendingPlayPromise;
+    }
 
     const applySeek = () => {
       try {
@@ -721,6 +733,19 @@ class AudioDirector {
       }
     };
 
+    // Instant zero-latency unmute if audio was pre-primed silently under strict autoplay policy
+    if (this.mutedPrimedEl === el && !el.paused) {
+      el.muted = false;
+      applySeek();
+      this.fadeVolume(el, 0.08, targetVol, Math.min(400, fadeMs), null, fadeKey);
+      this.mutedPrimedEl = null;
+      this.playing = true;
+      this.awaitingGesture = false;
+      this.emit();
+      return Promise.resolve(true);
+    }
+
+    el.muted = false;
     if (el.readyState >= 1) {
       applySeek();
     } else {
@@ -728,30 +753,59 @@ class AudioDirector {
     }
 
     // IMPORTANT: invoke play() synchronously to keep user-gesture activation on Safari/iOS/Chrome!
-    return el
+    const p = el
       .play()
       .then(() => {
         if (el.readyState >= 1 && startSec > 0 && el.currentTime < startSec - 0.5) {
           applySeek();
         }
         this.fadeVolume(el, 0, targetVol, fadeMs, null, fadeKey);
+        this.mutedPrimedEl = null;
         this.playing = true;
         this.awaitingGesture = false;
         this.emit();
         return true;
       })
       .catch((err) => {
+        if (err && err.name === "AbortError") {
+          return false;
+        }
         if (err && err.name === "NotAllowedError") {
           this.playing = false;
           this.awaitingGesture = true;
           this.emit();
+          // Silently pre-prime media pipeline so the very first tap/click unmutes instantaneously
+          try {
+            el.muted = true;
+            const prime = el.play();
+            if (prime && typeof prime.then === "function") {
+              prime
+                .then(() => {
+                  if (!this.playing) this.mutedPrimedEl = el;
+                })
+                .catch(() => {
+                  el.muted = false;
+                });
+            }
+          } catch {
+            el.muted = false;
+          }
           return false;
         }
-        if (failKey) this[failKey] = true;
         this.playing = false;
         this.emit();
         return false;
+      })
+      .finally(() => {
+        if (this.pendingPlayEl === el && this.pendingPlayPromise === p) {
+          this.pendingPlayEl = null;
+          this.pendingPlayPromise = null;
+        }
       });
+
+    this.pendingPlayEl = el;
+    this.pendingPlayPromise = p;
+    return p;
   }
 
   startChristmas(forceRestart = false) {
@@ -768,8 +822,10 @@ class AudioDirector {
       this.nyFadeTimer = null;
     }
     if (this.nyAudioEl) {
+      if (this.mutedPrimedEl === this.nyAudioEl) this.mutedPrimedEl = null;
       this.nyAudioEl.pause();
       this.nyAudioEl.volume = 0;
+      this.nyAudioEl.muted = false;
     }
 
     if (this.xmasAudioEl && !this.xmasAudioFailed) {
@@ -779,8 +835,7 @@ class AudioDirector {
         this.xmasStartSec,
         0.72,
         600,
-        "xmasFadeTimer",
-        "xmasAudioFailed"
+        "xmasFadeTimer"
       );
     }
 
@@ -829,8 +884,7 @@ class AudioDirector {
         this.nyStartSec,
         0.88,
         700,
-        "nyFadeTimer",
-        "nyAudioFailed"
+        "nyFadeTimer"
       );
     }
 
@@ -2591,7 +2645,7 @@ function init() {
   });
 
   // Persistent gesture unlock listeners: keep listening until playback actually succeeds
-  const gestureEvents = ["pointerdown", "touchstart", "mousedown", "pointerup", "touchend", "click", "keydown"];
+  const gestureEvents = ["pointerdown", "touchend", "click", "keydown"];
   const tryUnlock = () => {
     const result = audio.unlockFromGesture();
     if (result && typeof result.then === "function") {
