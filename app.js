@@ -709,6 +709,51 @@ class AudioDirector {
     return true;
   }
 
+  playTrackFrom(el, startSec, targetVol, fadeMs, fadeKey, failKey) {
+    if (!el) return Promise.resolve(false);
+
+    const applySeek = () => {
+      try {
+        const max = Number.isFinite(el.duration) ? Math.max(0, el.duration - 1) : startSec;
+        el.currentTime = Math.min(startSec, max);
+      } catch {
+        // ignore
+      }
+    };
+
+    if (el.readyState >= 1) {
+      applySeek();
+    } else {
+      el.addEventListener("loadedmetadata", applySeek, { once: true });
+    }
+
+    // IMPORTANT: invoke play() synchronously to keep user-gesture activation on Safari/iOS/Chrome!
+    return el
+      .play()
+      .then(() => {
+        if (el.readyState >= 1 && startSec > 0 && el.currentTime < startSec - 0.5) {
+          applySeek();
+        }
+        this.fadeVolume(el, 0, targetVol, fadeMs, null, fadeKey);
+        this.playing = true;
+        this.awaitingGesture = false;
+        this.emit();
+        return true;
+      })
+      .catch((err) => {
+        if (err && err.name === "NotAllowedError") {
+          this.playing = false;
+          this.awaitingGesture = true;
+          this.emit();
+          return false;
+        }
+        if (failKey) this[failKey] = true;
+        this.playing = false;
+        this.emit();
+        return false;
+      });
+  }
+
   startChristmas(forceRestart = false) {
     if (forceRestart) {
       this.stopChristmas(180);
@@ -727,49 +772,16 @@ class AudioDirector {
       this.nyAudioEl.volume = 0;
     }
 
-    if (this.muted) {
-      this.playing = false;
-      this.emit();
-      return Promise.resolve(false);
-    }
-
     if (this.xmasAudioEl && !this.xmasAudioFailed) {
       this.resumeSFXContext();
-      const el = this.xmasAudioEl;
-      const startPlay = () =>
-        el
-          .play()
-          .then(() => {
-            this.fadeVolume(el, 0, 0.72, 600, null, "xmasFadeTimer");
-            this.playing = true;
-            this.awaitingGesture = false;
-            this.emit();
-            return true;
-          })
-          .catch((err) => {
-            if (err && err.name === "NotAllowedError") {
-              this.playing = false;
-              this.awaitingGesture = true;
-              this.emit();
-              return false;
-            }
-            this.xmasAudioFailed = true;
-            return false;
-          });
-
-      if (el.readyState >= 1) {
-        try {
-          const max = Number.isFinite(el.duration)
-            ? Math.max(0, el.duration - 1)
-            : this.xmasStartSec;
-          el.currentTime = Math.min(this.xmasStartSec, max);
-        } catch {
-          // ignore
-        }
-        return startPlay();
-      }
-
-      return this.seekAudio(el, this.xmasStartSec).then(() => startPlay());
+      return this.playTrackFrom(
+        this.xmasAudioEl,
+        this.xmasStartSec,
+        0.72,
+        600,
+        "xmasFadeTimer",
+        "xmasAudioFailed"
+      );
     }
 
     // IMPORTANT: call ensureContext() + ctx.resume() synchronously inside user gesture
@@ -810,70 +822,15 @@ class AudioDirector {
     this.phase = "newyear";
     this.stopChristmas(700);
 
-    if (this.muted) {
-      this.playing = false;
-      this.emit();
-      return Promise.resolve(false);
-    }
-
     if (this.nyAudioEl && !this.nyAudioFailed) {
       this.resumeSFXContext();
-      // Call play() synchronously when metadata is ready to preserve user gesture!
-      if (this.nyAudioEl.readyState >= 1) {
-        try {
-          const max = Number.isFinite(this.nyAudioEl.duration)
-            ? Math.max(0, this.nyAudioEl.duration - 1)
-            : this.nyStartSec;
-          this.nyAudioEl.currentTime = Math.min(this.nyStartSec, max);
-        } catch {
-          // ignore
-        }
-        return this.nyAudioEl
-          .play()
-          .then(() => {
-            this.fadeVolume(this.nyAudioEl, 0, 0.88, 700);
-            this.playing = true;
-            this.awaitingGesture = false;
-            this.emit();
-            return true;
-          })
-          .catch((err) => {
-            if (err && err.name === "NotAllowedError") {
-              this.playing = false;
-              this.awaitingGesture = true;
-              this.emit();
-              return false;
-            }
-            this.nyAudioFailed = true;
-            this.playing = false;
-            this.emit();
-            return false;
-          });
-      }
-
-      // Not buffered yet: seek once metadata loads then start
-      return this.seekAudio(this.nyAudioEl, this.nyStartSec).then(() =>
-        this.nyAudioEl
-          .play()
-          .then(() => {
-            this.fadeVolume(this.nyAudioEl, 0, 0.88, 700);
-            this.playing = true;
-            this.awaitingGesture = false;
-            this.emit();
-            return true;
-          })
-          .catch((err) => {
-            if (err && err.name === "NotAllowedError") {
-              this.playing = false;
-              this.awaitingGesture = true;
-              this.emit();
-              return false;
-            }
-            this.nyAudioFailed = true;
-            this.playing = false;
-            this.emit();
-            return false;
-          })
+      return this.playTrackFrom(
+        this.nyAudioEl,
+        this.nyStartSec,
+        0.88,
+        700,
+        "nyFadeTimer",
+        "nyAudioFailed"
       );
     }
 
@@ -888,7 +845,6 @@ class AudioDirector {
   }
 
   unlockFromGesture() {
-    if (this.muted) return Promise.resolve(false);
     const sfxPromise = this.resumeSFXContext();
     if (this.playing && !this.awaitingGesture) {
       return sfxPromise.then(() => !this.ctx || this.ctx.state === "running");
@@ -896,20 +852,6 @@ class AudioDirector {
     return Promise.all([this.tryAutoplay(), sfxPromise]).then(
       ([started]) => Boolean(started) && (!this.ctx || this.ctx.state === "running")
     );
-  }
-
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.muted) {
-      this.stopChristmas(220);
-      if (this.nyFadeTimer) clearInterval(this.nyFadeTimer);
-      if (this.nyAudioEl) this.nyAudioEl.pause();
-      this.playing = false;
-      this.awaitingGesture = false;
-      this.emit();
-    } else {
-      this.tryAutoplay();
-    }
   }
 
   /* UI + Ritual Paper Rip + Cinema Firework SFX */
@@ -1990,9 +1932,6 @@ const APP = {
 };
 
 const els = {
-  audioToggle: document.getElementById("audioToggle"),
-  audioWave: document.getElementById("audioWave"),
-  audioLabel: document.getElementById("audioLabel"),
   heroEyebrow: document.getElementById("heroEyebrow"),
   heroTitle: document.getElementById("heroTitle"),
   clockDeck: document.getElementById("clockDeck"),
@@ -2049,12 +1988,7 @@ function showToast(msg) {
   }, 2600);
 }
 
-const audio = new AudioDirector(({ playing, muted, label }) => {
-  els.audioWave?.classList.toggle("is-playing", playing);
-  if (els.audioLabel) els.audioLabel.textContent = label;
-  els.audioToggle?.classList.toggle("is-active", !muted && playing);
-  els.audioToggle?.setAttribute("aria-pressed", String(!muted));
-});
+const audio = new AudioDirector();
 
 new Snow3DEngine(
   document.getElementById("snowBgCanvas"),
@@ -2657,12 +2591,8 @@ function init() {
   });
 
   // Persistent gesture unlock listeners: keep listening until playback actually succeeds
-  const gestureEvents = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+  const gestureEvents = ["pointerdown", "touchstart", "mousedown", "pointerup", "touchend", "click", "keydown"];
   const tryUnlock = () => {
-    if (audio.muted) {
-      cleanupUnlock();
-      return;
-    }
     const result = audio.unlockFromGesture();
     if (result && typeof result.then === "function") {
       result.then((started) => {
@@ -2679,12 +2609,10 @@ function init() {
     window.addEventListener(evt, tryUnlock, { passive: true, capture: true });
   });
 
-  els.audioToggle?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (audio.awaitingGesture && !audio.muted) {
+  // Auto-resume audio whenever the user returns to the tab
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !audio.playing) {
       audio.tryAutoplay();
-    } else {
-      audio.toggleMute();
     }
   });
 
