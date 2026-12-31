@@ -28,39 +28,59 @@ const CONFIG = {
 
   // Lời nhắn ngắn gọn, tự nhiên hiện trên màn hình Happy New Year ({name} tự đổi theo tên đã nhập)
   message:
-    "Sang 2027 rồi nè. Chúc {name} ngủ đủ giấc, bớt deadline, tiền vô đều đều và lúc nào cũng giữ được mood vui vẻ nhé.",
+    "Sang 2027 rồi nè. Chúc {name} một năm nhẹ đầu, ngủ ngon, ăn uống đầy đủ và lúc nào cũng có lý do để cười nha.",
 
-  // Chuỗi lời chúc viết tự nhiên kiểu bạn bè (nhấn Tiếp theo để đọc từng tấm)
+  // 10 lời chúc tâm tình, đáng yêu, quan tâm tự nhiên như người viết (nhấn Tiếp theo để đọc từng tấm)
   wishes: [
     {
       tag: "TẠM BIỆT 2026",
-      headline: "Xé nháp nha, {name}",
-      text: "Năm cũ có chuyện gì hơi mệt hay chưa ưng ý thì bỏ lại hết ở 2026 nha. Coi như xé nháp, từ giờ bắt đầu lại từ trang trắng.",
+      headline: "Xé nháp hết nha, {name}",
+      text: "Cái gì cũ mà làm {name} mệt mỏi, buồn lòng hay tiếc nuối trong năm qua thì thôi bỏ lại đây hết. Xé nháp rồi, từ giờ mở trang mới nhẹ tênh nha.",
     },
     {
       tag: "01",
-      headline: "Bớt thức khuya lại",
-      text: "Chúc năm nay {name} ít phải dí deadline lúc nửa đêm hơn, đặt lưng xuống là ngủ ngon tới sáng, sáng dậy đỡ phải tắt cả chục cái báo thức.",
+      headline: "Nhớ giữ sức khỏe đó",
+      text: "Năm mới rồi, {name} bớt thức khuya lại một chút nha. Trời lạnh nhớ mặc ấm, đi đâu cũng mang áo khoác, với đừng có bỏ bữa sáng hoài nữa đấy.",
     },
     {
       tag: "02",
-      headline: "Vui mấy chuyện nhỏ xíu",
-      text: "Chúc {name} đi quán quen luôn còn chỗ ngồi đẹp, order nước đúng ý, ra đường gặp đèn xanh và trời mát đúng hôm muốn đi chơi.",
+      headline: "Ngủ một giấc thật ngon",
+      text: "Mong tối nào {name} đặt lưng xuống cũng dễ ngủ, ngủ thẳng một mạch tới sáng không bị giật mình hay suy nghĩ linh tinh nữa. Sáng dậy thấy người nhẹ hẳn.",
     },
     {
       tag: "03",
-      headline: "Mọi thứ trôi chảy",
-      text: "Mấy kế hoạch {name} đang tính trong đầu mong là năm nay suôn sẻ hết, làm đâu được đó, ví dày hơn năm ngoái một khúc.",
+      headline: "Mấy niềm vui nho nhỏ",
+      text: "Tớ chẳng mong gì to tát đâu, chỉ mong ngày nào {name} cũng gặp mấy chuyện dễ thương nhỏ xíu: đồ ăn hợp miệng, quán quen còn bàn đẹp, ra đường gặp toàn đèn xanh.",
     },
     {
       tag: "04",
-      headline: "Cứ thoải mái thôi",
-      text: "Mấy hôm lười hay hơi xuống mood thì {name} cứ nghỉ ngơi cho khỏe, đừng tự ép mình quá. Vui vẻ, nhẹ đầu vẫn là quan trọng nhất.",
+      headline: "Mọi dự định đều xuôi",
+      text: "Mấy chuyện {name} đang lo hay đang cố gắng trong đầu, mong sang 2027 mọi thứ đều đi đúng hướng, gặp người tốt bụng giúp đỡ, ví lúc nào cũng rủng rỉnh hơn năm cũ.",
+    },
+    {
+      tag: "05",
+      headline: "Mệt thì cứ nghỉ thôi",
+      text: "Hôm nào thấy đuối hay tụt mood thì {name} cứ cho phép mình lười một bữa, nằm nghe nhạc, uống ly gì đó ngon ngon. Không phải lúc nào cũng cần cố quá đâu nha.",
+    },
+    {
+      tag: "06",
+      headline: "Luôn được thương yêu",
+      text: "Mong xung quanh {name} năm nay toàn là những người tử tế, nói chuyện hợp gu và biết trân trọng sự dễ thương của {name} — mấy chuyện khó chịu cứ tránh xa hết.",
+    },
+    {
+      tag: "07",
+      headline: "Lúc nào rảnh cứ nhắn",
+      text: "Năm mới có chuyện gì vui muốn khoe, hay lỡ hôm nào chán chẳng biết kể với ai, thì {name} cứ nhắn cho tớ nha. Không cần dịp gì đâu, tớ vẫn luôn ở đây nghe.",
+    },
+    {
+      tag: "08",
+      headline: "Cảm ơn {name} nha",
+      text: "Thật sự thì nói chuyện với {name} năm nay vui lắm. Cảm ơn vì lúc nào {name} cũng dễ thương và tự nhiên như thế. Sang 2027 hy vọng mình đi cà phê với nhau nhiều hơn.",
     },
     {
       tag: "CHÀO 2027",
       headline: "Happy New Year, {name}",
-      text: "Nói ngắn gọn vậy thôi — chúc {name} năm mới thật ổn, thật vui và có thêm nhiều kỷ niệm hay ho nha. Giờ thì ngắm pháo hoa thôi!",
+      text: "Viết dài quá sợ {name} đọc mỏi mắt mất. Chúc {name} năm 2027 bình an, hay cười và thật hạnh phúc với những gì {name} chọn nha. Giờ thì ngắm pháo hoa thôi!",
     },
   ],
 
@@ -151,7 +171,7 @@ function parseUrlParams() {
 function initStars() {
   const container = document.getElementById("starsLayer");
   if (!container) return;
-  const count = window.innerWidth < 680 ? 44 : 84;
+  const count = window.innerWidth < 680 ? 22 : 38;
   const frag = document.createDocumentFragment();
   for (let i = 0; i < count; i++) {
     const s = document.createElement("span");
@@ -1057,7 +1077,7 @@ class Snow3DEngine {
 
   resize() {
     const isMobile = window.innerWidth < 680;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+    const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     [
@@ -1073,8 +1093,8 @@ class Snow3DEngine {
 
   seedFlakes() {
     const isMobile = window.innerWidth < 680;
-    const count = isMobile ? 120 : 230;
-    const fgCount = isMobile ? 18 : 32;
+    const count = isMobile ? 95 : 165;
+    const fgCount = isMobile ? 14 : 24;
     this.flakes = [];
 
     for (let i = 0; i < count; i++) {
@@ -1103,7 +1123,7 @@ class Snow3DEngine {
 
   loop() {
     requestAnimationFrame(() => this.loop());
-    if (!this.bgCtx || !this.fgCtx) return;
+    if (document.hidden || !this.bgCtx || !this.fgCtx) return;
 
     this.time += 0.018;
     this.pointerX += (this.targetPointerX - this.pointerX) * 0.05;
@@ -1202,7 +1222,8 @@ class FireworksEngine {
 
   resize() {
     if (!this.canvas || !this.ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const isMobile = window.innerWidth < 680;
+    const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.canvas.width = Math.floor(this.width * dpr);
@@ -1518,7 +1539,7 @@ class FireworksEngine {
 
   loop() {
     requestAnimationFrame(() => this.loop());
-    if (!this.ctx) return;
+    if (document.hidden || !this.ctx) return;
 
     const ctx = this.ctx;
     const active = this.rockets.length > 0 || this.sparks.length > 0;
@@ -1729,6 +1750,22 @@ function initHeroTilt() {
   let ty = 0;
   let cx = 0;
   let cy = 0;
+  let rafId = null;
+
+  function step() {
+    cx += (tx - cx) * 0.08;
+    cy += (ty - cy) * 0.08;
+    el.style.transform = `rotateX(${cx.toFixed(2)}deg) rotateY(${cy.toFixed(2)}deg)`;
+    if (Math.abs(tx - cx) > 0.02 || Math.abs(ty - cy) > 0.02) {
+      rafId = requestAnimationFrame(step);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function schedule() {
+    if (!rafId) rafId = requestAnimationFrame(step);
+  }
 
   window.addEventListener(
     "pointermove",
@@ -1737,6 +1774,7 @@ function initHeroTilt() {
       const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
       tx = -ny * 3.2;
       ty = nx * 4.2;
+      schedule();
     },
     { passive: true }
   );
@@ -1744,15 +1782,8 @@ function initHeroTilt() {
   window.addEventListener("pointerleave", () => {
     tx = 0;
     ty = 0;
+    schedule();
   });
-
-  function loop() {
-    cx += (tx - cx) * 0.08;
-    cy += (ty - cy) * 0.08;
-    el.style.transform = `rotateX(${cx.toFixed(2)}deg) rotateY(${cy.toFixed(2)}deg)`;
-    requestAnimationFrame(loop);
-  }
-  loop();
 }
 
 /* ==========================================================================
