@@ -325,6 +325,39 @@
       </div>
     </div>
 
+    <!-- Cổng nhập tên lần đầu (lưu vĩnh viễn theo trình duyệt) -->
+    <div
+      class="name-gate is-hidden"
+      id="nameGate"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="nameGateTitle"
+    >
+      <div class="name-gate-card">
+        <span class="name-gate-eyebrow">2026 — 2027</span>
+        <h2 class="name-gate-title" id="nameGateTitle">Trước khi bắt đầu,</h2>
+        <p class="name-gate-sub">cho tớ biết tên bạn nha</p>
+
+        <form class="name-form" id="nameForm" autocomplete="off">
+          <input
+            id="nameInput"
+            type="text"
+            maxlength="24"
+            autocomplete="given-name"
+            placeholder="Nhập tên hoặc biệt danh..."
+            aria-label="Tên hoặc biệt danh của bạn"
+          />
+          <button type="submit" id="nameSubmitBtn" class="wish-btn-primary">
+            Bắt đầu →
+          </button>
+        </form>
+
+        <button type="button" id="nameSkipBtn" class="name-gate-skip">
+          Bỏ qua
+        </button>
+      </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="app.js" defer></script>

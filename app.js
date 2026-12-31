@@ -24,41 +24,41 @@ const CONFIG = {
   newYearMusicUrl: `${BASE_PATH}/happy-new-year.mp3`,
   newYearStartSec: 46.8,
 
-  // Lời nhắn ngắn gọn, tự nhiên hiện trên màn hình Happy New Year
+  // Lời nhắn ngắn gọn, tự nhiên hiện trên màn hình Happy New Year ({name} tự đổi theo tên đã nhập)
   message:
-    "Sang 2027 rồi nè. Chúc năm mới ngủ đủ giấc, bớt deadline, tiền vô đều đều và lúc nào cũng giữ được mood vui vẻ nhé.",
+    "Sang 2027 rồi nè. Chúc {name} ngủ đủ giấc, bớt deadline, tiền vô đều đều và lúc nào cũng giữ được mood vui vẻ nhé.",
 
   // Chuỗi lời chúc viết tự nhiên kiểu bạn bè (nhấn Tiếp theo để đọc từng tấm)
   wishes: [
     {
       tag: "TẠM BIỆT 2026",
-      headline: "Xé nháp nha",
+      headline: "Xé nháp nha, {name}",
       text: "Năm cũ có chuyện gì hơi mệt hay chưa ưng ý thì bỏ lại hết ở 2026 nha. Coi như xé nháp, từ giờ bắt đầu lại từ trang trắng.",
     },
     {
       tag: "01",
       headline: "Bớt thức khuya lại",
-      text: "Chúc năm nay ít phải dí deadline lúc nửa đêm hơn, đặt lưng xuống là ngủ ngon tới sáng, sáng dậy đỡ phải tắt cả chục cái báo thức.",
+      text: "Chúc năm nay {name} ít phải dí deadline lúc nửa đêm hơn, đặt lưng xuống là ngủ ngon tới sáng, sáng dậy đỡ phải tắt cả chục cái báo thức.",
     },
     {
       tag: "02",
       headline: "Vui mấy chuyện nhỏ xíu",
-      text: "Chúc đi quán quen luôn còn chỗ ngồi đẹp, order nước đúng ý, ra đường gặp đèn xanh và trời mát đúng hôm bạn muốn đi chơi.",
+      text: "Chúc {name} đi quán quen luôn còn chỗ ngồi đẹp, order nước đúng ý, ra đường gặp đèn xanh và trời mát đúng hôm muốn đi chơi.",
     },
     {
       tag: "03",
       headline: "Mọi thứ trôi chảy",
-      text: "Mấy kế hoạch bạn đang tính trong đầu mong là năm nay suôn sẻ hết, làm đâu được đó, ví dày hơn năm ngoái một khúc.",
+      text: "Mấy kế hoạch {name} đang tính trong đầu mong là năm nay suôn sẻ hết, làm đâu được đó, ví dày hơn năm ngoái một khúc.",
     },
     {
       tag: "04",
       headline: "Cứ thoải mái thôi",
-      text: "Mấy hôm lười hay hơi xuống mood thì cứ nghỉ ngơi cho khỏe, đừng tự ép mình quá. Vui vẻ, nhẹ đầu vẫn là quan trọng nhất.",
+      text: "Mấy hôm lười hay hơi xuống mood thì {name} cứ nghỉ ngơi cho khỏe, đừng tự ép mình quá. Vui vẻ, nhẹ đầu vẫn là quan trọng nhất.",
     },
     {
       tag: "CHÀO 2027",
-      headline: "Happy New Year 2027",
-      text: "Nói ngắn gọn vậy thôi — chúc bạn năm mới thật ổn, thật vui và có thêm nhiều kỷ niệm hay ho nha. Giờ thì ngắm pháo hoa thôi!",
+      headline: "Happy New Year, {name}",
+      text: "Nói ngắn gọn vậy thôi — chúc {name} năm mới thật ổn, thật vui và có thêm nhiều kỷ niệm hay ho nha. Giờ thì ngắm pháo hoa thôi!",
     },
   ],
 
@@ -101,6 +101,13 @@ const CONFIG = {
    ========================================================================== */
 const STORAGE_KEY_RECAP = "ny2027_recap_v1";
 const STORAGE_KEY_TORN = "ny2027_recap_torn_v1";
+const STORAGE_KEY_NAME = "ny2027_user_name_v1";
+const STORAGE_KEY_NAME_SKIPPED = "ny2027_name_skipped_v1";
+
+function personalizeText(template) {
+  const displayName = (APP.toName || "").trim() || "bạn";
+  return String(template || "").replace(/\{name\}/g, displayName);
+}
 
 function safeGetStorage(key, fallback) {
   try {
@@ -1733,7 +1740,7 @@ async function exportGreetingCardPNG() {
 
   ctx.fillStyle = "rgba(247, 244, 236, 0.88)";
   ctx.font = '400 32px "Be Vietnam Pro", sans-serif';
-  wrapText(ctx, APP.message, W - 260).forEach((ln, idx) => {
+  wrapText(ctx, personalizeText(APP.message), W - 260).forEach((ln, idx) => {
     ctx.fillText(ln, W / 2, 790 + idx * 52);
   });
 
@@ -1912,6 +1919,11 @@ const els = {
   wishWatchBtn: document.getElementById("wishWatchBtn"),
   wishSaveBtn: document.getElementById("wishSaveBtn"),
   wishRestartBtn: document.getElementById("wishRestartBtn"),
+  nameGate: document.getElementById("nameGate"),
+  nameForm: document.getElementById("nameForm"),
+  nameInput: document.getElementById("nameInput"),
+  nameSubmitBtn: document.getElementById("nameSubmitBtn"),
+  nameSkipBtn: document.getElementById("nameSkipBtn"),
   toast: document.getElementById("toast"),
 };
 
@@ -2056,9 +2068,9 @@ function renderWishSlide(idx, animate = true) {
   const item = CONFIG.wishes[safeIdx];
 
   els.wishStep.textContent = `${pad2(safeIdx + 1)} / ${pad2(total)}`;
-  els.wishTag.textContent = item.tag;
-  els.wishHeadline.textContent = item.headline;
-  els.wishText.textContent = item.text;
+  els.wishTag.textContent = personalizeText(item.tag);
+  els.wishHeadline.textContent = personalizeText(item.headline);
+  els.wishText.textContent = personalizeText(item.text);
 
   // Progress dots
   els.wishDots.innerHTML = "";
@@ -2195,6 +2207,52 @@ function startMidnightRitual() {
 /* ==========================================================================
    Countdown & Celebration Controller
    ========================================================================== */
+function applyPersonalization() {
+  const cleanName = (APP.toName || "").trim();
+  els.recapBadge.textContent = cleanName
+    ? `${CONFIG.recapBadge} • ${cleanName.toUpperCase()}`
+    : CONFIG.recapBadge;
+
+  if (APP.arrived) {
+    els.heroEyebrow.textContent = cleanName
+      ? `GỬI ${cleanName.toUpperCase()}`
+      : "CHÀO NĂM MỚI";
+    els.heroMessage.textContent = personalizeText(APP.message);
+  } else {
+    els.heroEyebrow.textContent = cleanName
+      ? `CHÀO ${cleanName.toUpperCase()}`
+      : "ĐẾM NGƯỢC SANG NĂM MỚI";
+  }
+
+  if (!els.wishDeck.classList.contains("is-hidden")) {
+    renderWishSlide(APP.wishIdx, false);
+  }
+}
+
+function openNameGate() {
+  if (!els.nameGate) return;
+  els.nameGate.classList.remove("is-closing", "is-hidden");
+  if (els.nameInput) {
+    els.nameInput.value = APP.toName || "";
+    setTimeout(() => {
+      try {
+        els.nameInput.focus();
+      } catch {
+        // ignore on mobile
+      }
+    }, 180);
+  }
+}
+
+function closeNameGate() {
+  if (!els.nameGate) return;
+  els.nameGate.classList.add("is-closing");
+  setTimeout(() => {
+    els.nameGate.classList.add("is-hidden");
+    els.nameGate.classList.remove("is-closing");
+  }, 320);
+}
+
 function setCelebrateUI(active, instantCollapse = false) {
   document.documentElement.setAttribute("data-celebrate", String(active));
   if (active) {
@@ -2203,7 +2261,7 @@ function setCelebrateUI(active, instantCollapse = false) {
       : "CHÀO NĂM MỚI";
     els.heroTitle.innerHTML = "Happy New Year <em>2027</em>";
     els.heroSub.classList.add("is-hidden");
-    els.heroMessage.textContent = APP.message;
+    els.heroMessage.textContent = personalizeText(APP.message);
     els.heroMessage.classList.remove("is-hidden");
     els.celebrateActions.classList.remove("is-hidden");
 
@@ -2217,7 +2275,9 @@ function setCelebrateUI(active, instantCollapse = false) {
       );
     }
   } else {
-    els.heroEyebrow.textContent = "ĐẾM NGƯỢC SANG NĂM MỚI";
+    els.heroEyebrow.textContent = APP.toName
+      ? `CHÀO ${APP.toName.toUpperCase()}`
+      : "ĐẾM NGƯỢC SANG NĂM MỚI";
     els.heroTitle.innerHTML = "Chờ khoảnh khắc <em>2027</em>";
     els.heroSub.classList.remove("is-hidden");
     els.heroMessage.classList.add("is-hidden");
@@ -2347,10 +2407,15 @@ function wirePreviewDock() {
 
   byId("btnTestReset")?.addEventListener("click", () => {
     APP.recapTorn = false;
+    APP.toName = "";
     safeSetStorage(STORAGE_KEY_TORN, false);
+    safeSetStorage(STORAGE_KEY_NAME, "");
+    safeSetStorage(STORAGE_KEY_NAME_SKIPPED, false);
     applyErasedState(false);
+    applyPersonalization();
     setMode("live");
-    showToast("Đã khôi phục thẻ & quay về đếm ngược thật");
+    openNameGate();
+    showToast("Đã reset tên, thẻ & quay về đếm ngược thật");
   });
 }
 
@@ -2362,6 +2427,45 @@ function init() {
   initHeroTilt();
   renderRecapChecklist();
   wirePreviewDock();
+
+  // Resolve persisted visitor name before booting UI
+  const savedName = String(safeGetStorage(STORAGE_KEY_NAME, "") || "").trim();
+  const wasSkipped = Boolean(safeGetStorage(STORAGE_KEY_NAME_SKIPPED, false));
+  let shouldAskName = false;
+
+  if (urlParams.to) {
+    APP.toName = urlParams.to;
+    safeSetStorage(STORAGE_KEY_NAME, urlParams.to);
+    safeSetStorage(STORAGE_KEY_NAME_SKIPPED, false);
+  } else if (savedName) {
+    APP.toName = savedName;
+  } else if (CONFIG.toName) {
+    APP.toName = CONFIG.toName;
+  } else if (!wasSkipped) {
+    shouldAskName = true;
+  }
+
+  // Name entry form handlers (also unlock autoplay music seamlessly!)
+  els.nameForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const entered = (els.nameInput?.value || "").trim().replace(/\s+/g, " ").slice(0, 24);
+    if (!entered) {
+      els.nameInput?.focus();
+      return;
+    }
+    APP.toName = entered;
+    safeSetStorage(STORAGE_KEY_NAME, entered);
+    safeSetStorage(STORAGE_KEY_NAME_SKIPPED, false);
+    applyPersonalization();
+    closeNameGate();
+    audio.unlockFromGesture();
+  });
+
+  els.nameSkipBtn?.addEventListener("click", () => {
+    safeSetStorage(STORAGE_KEY_NAME_SKIPPED, true);
+    closeNameGate();
+    audio.unlockFromGesture();
+  });
 
   // Auto-unlock audio cleanly on first gesture if browser held autoplay
   const unlock = () => audio.unlockFromGesture();
@@ -2415,6 +2519,7 @@ function init() {
   document.addEventListener("pointerdown", (e) => {
     if (!APP.arrived) return;
     if (!els.ritualOverlay.classList.contains("is-hidden")) return;
+    if (els.nameGate && !els.nameGate.classList.contains("is-hidden")) return;
     if (e.target.closest("button, a, .recap-card, .preview-dock")) return;
     const nx = e.clientX / Math.max(1, window.innerWidth);
     const ny = Math.max(0.1, Math.min(0.4, e.clientY / Math.max(1, window.innerHeight)));
@@ -2453,6 +2558,11 @@ function init() {
 
   // Run setMode BEFORE autoplay so revisiting after 00:00 goes straight to Happy New Year music!
   setMode("live");
+  applyPersonalization();
+
+  if (shouldAskName) {
+    openNameGate();
+  }
 }
 
 document.addEventListener("DOMContentLoaded", init);
