@@ -5,7 +5,7 @@
    - Smooth crossfade to ABBA "Happy New Year" MP3 @ 46.8s at 00:00:00
    - Zero-lag 60fps Grand Cinema Fireworks (destination-out + 6 shell types)
    - Midnight 00:00 Ritual: Card Pull-Up -> Paper Tear -> Next-to-Advance Wishes
-   - Cohesive Midnight-Gold "Năm nay tớ đã..." 28-item card + PNG export
+   - Cohesive Midnight-Gold "Năm 2026 tớ đã..." 45-item card (3-col desktop, 2-col mobile)
    ========================================================================== */
 
 const BASE_PATH = (window.APP_BASE_PATH || ".").replace(/\/+$/, "");
@@ -84,44 +84,64 @@ const CONFIG = {
     },
   ],
 
-  // 28 mục "Năm nay tớ đã..." (14 cột trái + 14 cột phải)
+  // 45 mục "Năm 2026 tớ đã..." (3 cột × 15 mục trên desktop, 2 cột gọn gàng trên mobile)
   recapBadge: "2026 RECAP",
   recapItems: [
-    "Thức trắng 24 giờ",
-    "Thay đổi phong cách",
-    "Nói yêu một ai đó",
-    "Đi concert",
-    'Nhận được 1 "bất ngờ" to lớn',
-    "Đi chơi qua đêm",
-    "Bỏ 1 thói quen xấu",
-    "Xây dựng 1 thói quen tốt",
-    "Có 1 công việc mới",
-    "Nghe podcast",
-    "Nhận những lời khen",
-    "Sắp xếp lại phòng ngủ",
-    "Có 1 buổi nói chuyện sâu sắc",
-    "Đi du lịch với bạn",
-    "Dám đi chơi 1 mình",
-    "Nhận nuôi 1 em thú cưng",
-    "Khóc vì hạnh phúc",
-    "Vượt qua 1 nỗi sợ",
-    "Nấu món ăn yêu thích",
+    // Cột 1 (0–14)
+    "Nghỉ việc",
+    "Có công việc mới",
+    "Yêu ai đó",
+    "Rời xa ai đó",
+    "Nuôi thú cưng",
+    "Đi về nhà",
+    "Xa gia đình",
+    "Cười thật nhiều",
+    "Khóc thật to",
+    "Kết hôn",
+    "Đi chơi 1 mình",
+    "Đi du lịch",
+    "Đi workshop",
+    "Chụp nhiều ảnh",
+    "Unbox 1 món đồ mơ ước từ lâu",
+    // Cột 2 (15–29)
+    "Mất đi 1 người đặc biệt",
+    "Ngủ nguyên 1 ngày",
+    "Ăn cơm với gia đình",
+    "Yêu bản thân hơn",
+    "Trượt môn",
+    "Học được điều mới",
+    "Mất tiền ngu",
+    "Có một thói quen tốt",
+    "Bỏ một thói quen xấu",
+    "Đọc 1 cuốn sách",
     "Học 1 ngôn ngữ mới",
-    "Rời bỏ ai đó",
-    'Lên kế hoạch cho 1 ngày "lý tưởng"',
-    "Tha thứ cho 1 ai đó",
-    "Đọc xong 1 cuốn sách",
-    "Viết 1 lá thư gửi ai đó",
-    "Chuyển đến 1 nơi mới",
-    "Giải quyết 1 mâu thuẫn trong quá khứ",
-    "Quyên góp từ thiện",
+    "Gặp thêm người mới",
+    "Được ai đó yêu thương",
+    "Có em bé",
+    "Dành thời gian cho gia đình",
+    // Cột 3 (30–44)
+    "Đi concert",
+    "Đi từ thiện",
+    "Đi bão",
+    "Say rượu",
+    "Đổi Style",
+    "Tăng cân",
+    "Giảm cân",
+    "Khởi nghiệp",
+    "Đi overnight",
+    "Đi viện",
+    "Ra trường",
+    "Đi date",
+    "Vượt qua nỗi sợ",
+    "Còn sống",
+    "Mua 1 món quà cho gia đình",
   ],
 };
 
 /* ==========================================================================
    Helpers & Storage
    ========================================================================== */
-const STORAGE_KEY_RECAP = "ny2027_recap_v1";
+const STORAGE_KEY_RECAP = "ny2027_recap_v2";
 const STORAGE_KEY_TORN = "ny2027_recap_torn_v1";
 const STORAGE_KEY_NAME = "ny2027_user_name_v1";
 const STORAGE_KEY_NAME_SKIPPED = "ny2027_name_skipped_v1";
@@ -2010,10 +2030,10 @@ const flapSeconds = new SplitFlapPair(document.getElementById("flap-seconds"));
    ========================================================================== */
 function getRecapMood(count) {
   if (count === 0) return "Chạm vào từng vòng tròn để đánh dấu những kỷ niệm năm 2026 nhé.";
-  if (count <= 6) return "Một năm dịu nhẹ — quan trọng là giữ được năng lượng đẹp sang 2027.";
-  if (count <= 13) return "Khá nhiều trải nghiệm đáng nhớ rồi đó, tick tiếp xem còn thiếu gì không.";
-  if (count <= 20) return "Một năm 2026 rực rỡ thật sự — lưu ảnh về làm kỷ niệm đi thôi.";
-  return "Sống hết mình cỡ này thì 2027 chắc chắn còn tuyệt vời hơn nữa.";
+  if (count <= 10) return "Một năm dịu nhẹ — quan trọng là giữ được năng lượng đẹp sang 2027.";
+  if (count <= 22) return "Khá nhiều trải nghiệm đáng nhớ rồi đó, tick tiếp xem còn thiếu gì không.";
+  if (count <= 34) return "Một năm 2026 nhiều cung bậc thật sự — lưu lại làm kỷ niệm thôi nào.";
+  return "Trải nghiệm dày đặc cỡ này thì 2027 chắc chắn còn đáng nhớ hơn nữa.";
 }
 
 function updateRecapStats() {
@@ -2028,10 +2048,12 @@ function renderRecapChecklist() {
   els.recapBadge.textContent = CONFIG.recapBadge;
   els.recapGrid.innerHTML = "";
 
-  const leftCol = document.createElement("div");
-  leftCol.className = "recap-col";
-  const rightCol = document.createElement("div");
-  rightCol.className = "recap-col";
+  const col1 = document.createElement("div");
+  col1.className = "recap-col";
+  const col2 = document.createElement("div");
+  col2.className = "recap-col";
+  const col3 = document.createElement("div");
+  col3.className = "recap-col";
 
   CONFIG.recapItems.forEach((label, idx) => {
     const checked = APP.recapChecked.has(idx);
@@ -2066,11 +2088,12 @@ function renderRecapChecklist() {
       updateRecapStats();
     });
 
-    if (idx < 14) leftCol.appendChild(btn);
-    else rightCol.appendChild(btn);
+    if (idx < 15) col1.appendChild(btn);
+    else if (idx < 30) col2.appendChild(btn);
+    else col3.appendChild(btn);
   });
 
-  els.recapGrid.append(leftCol, rightCol);
+  els.recapGrid.append(col1, col2, col3);
   updateRecapStats();
 }
 
@@ -2096,7 +2119,7 @@ function buildSnapshotHTML() {
     <div class="snapshot-card">
       <div>
         <span class="snapshot-kicker">KHÉP LẠI 2026</span>
-        <h3 class="snapshot-title">Năm nay tớ đã...</h3>
+        <h3 class="snapshot-title">Năm 2026 tớ đã...</h3>
       </div>
       <div>
         <div class="snapshot-count">${done}/${total}</div>
@@ -2207,7 +2230,7 @@ function startMidnightRitual() {
   clearRitualTimers();
 
   const stageW = Math.min(620, window.innerWidth * 0.94);
-  const scale = stageW / 720;
+  const scale = stageW / 820;
 
   els.tearHalfLeft.innerHTML = "";
   els.tearHalfRight.innerHTML = "";
@@ -2609,7 +2632,7 @@ function init() {
   els.saveRecapBtn?.addEventListener("click", () => {
     audio.playPenTick(true);
     safeSetStorage(STORAGE_KEY_RECAP, Array.from(APP.recapChecked));
-    showToast("Đã lưu bảng Năm nay tớ đã...!");
+    showToast("Đã lưu bảng Năm 2026 tớ đã...!");
   });
 
   els.resetRecapBtn?.addEventListener("click", () => {
