@@ -30,57 +30,67 @@ const CONFIG = {
   message:
     "Sang 2027 rồi nè. Chúc {name} một năm nhẹ đầu, ngủ ngon, ăn uống đầy đủ và lúc nào cũng có lý do để cười nha.",
 
-  // 10 lời chúc tâm tình, đáng yêu, quan tâm tự nhiên như người viết (nhấn Tiếp theo để đọc từng tấm)
+  // 12 lời chúc tâm tình, gần gũi và tự nhiên như người bạn thật sự viết (nhấn Tiếp theo để đọc từng tấm)
   wishes: [
     {
       tag: "TẠM BIỆT 2026",
       headline: "Xé nháp hết nha, {name}",
-      text: "Cái gì cũ mà làm {name} mệt mỏi, buồn lòng hay tiếc nuối trong năm qua thì thôi bỏ lại đây hết. Xé nháp rồi, từ giờ mở trang mới nhẹ tênh nha.",
+      text: "Chuyện gì làm {name} mệt mỏi, buồn lòng hay tiếc nuối trong năm qua thì thôi bỏ lại đây hết. Xé nháp rồi, từ giờ mở trang mới nhẹ đầu hẳn nha.",
     },
     {
       tag: "SỨC KHỎE",
       headline: "Nhớ giữ sức khỏe đó",
-      text: "Năm mới rồi, {name} bớt thức khuya lại một chút nha. Trời lạnh nhớ mặc ấm, đi đâu cũng mang áo khoác, với đừng có bỏ bữa sáng hoài nữa đấy.",
+      text: "Sang năm mới rồi, {name} bớt thức khuya lại một chút nha. Trời lạnh nhớ mặc ấm, đi làm đi học cố ăn uống đúng bữa, đừng có bỏ bữa sáng hoài nữa đấy.",
     },
     {
       tag: "GIẤC NGỦ",
       headline: "Ngủ một giấc thật ngon",
-      text: "Mong tối nào {name} đặt lưng xuống cũng dễ ngủ, ngủ thẳng một mạch tới sáng không bị giật mình hay suy nghĩ linh tinh nữa. Sáng dậy thấy người nhẹ hẳn.",
+      text: "Mong tối nào {name} đặt lưng xuống cũng dễ ngủ, ngủ thẳng một mạch tới sáng không phải trằn trọc hay suy nghĩ linh tinh nữa. Sáng dậy thấy người khỏe khoắn nhẹ tênh.",
     },
     {
       tag: "NIỀM VUI",
       headline: "Mấy niềm vui nho nhỏ",
-      text: "Tớ chẳng mong gì to tát đâu, chỉ mong ngày nào {name} cũng gặp mấy chuyện dễ thương nhỏ xíu: đồ ăn hợp miệng, quán quen còn bàn đẹp, ra đường gặp toàn đèn xanh.",
+      text: "Chẳng cần gì to tát đâu, chỉ mong ngày nào {name} cũng gặp mấy chuyện vui nho nhỏ: đồ ăn hợp miệng, quán quen còn chỗ đẹp, đi đường gặp toàn đèn xanh, mưa gió thì đã về tới nhà.",
     },
     {
-      tag: "DỰ ĐỊNH",
+      tag: "CÔNG VIỆC",
       headline: "Mọi dự định đều xuôi",
-      text: "Mấy chuyện {name} đang lo hay đang cố gắng trong đầu, mong sang 2027 mọi thứ đều đi đúng hướng, gặp người tốt bụng giúp đỡ, ví lúc nào cũng rủng rỉnh hơn năm cũ.",
+      text: "Mấy kế hoạch {name} đang ấp ủ hay đang cố gắng âm thầm, mong sang 2027 đều thuận lợi từng bước một. Gặp đúng người, đúng việc, làm gì cũng thấy có kết quả xứng đáng.",
+    },
+    {
+      tag: "TÀI CHÍNH",
+      headline: "Ví lúc nào cũng rủng rỉnh",
+      text: "Chúc {name} năm mới làm ra tiền dễ dàng hơn, ít tốn mấy khoản bất ngờ vô lý. Thích ăn gì ngon hay muốn mua món gì cho bản thân cũng không phải đắn đo quá nhiều.",
     },
     {
       tag: "NGHỈ NGƠI",
-      headline: "Mệt thì cứ nghỉ thôi",
-      text: "Hôm nào thấy đuối hay tụt mood thì {name} cứ cho phép mình lười một bữa, nằm nghe nhạc, uống ly gì đó ngon ngon. Không phải lúc nào cũng cần cố quá đâu nha.",
+      headline: "Mệt thì cứ nghỉ một nhịp",
+      text: "Hôm nào thấy đuối hay tụt mood thì {name} cứ cho phép mình chậm lại một bữa, nằm nghe nhạc, uống ly gì đó thích thích. Không phải lúc nào cũng cần gồng mình giỏi giang đâu nha.",
     },
     {
-      tag: "YÊU THƯƠNG",
-      headline: "Luôn được thương yêu",
-      text: "Mong xung quanh {name} năm nay toàn là những người tử tế, nói chuyện hợp gu và biết trân trọng sự dễ thương của {name} — mấy chuyện khó chịu cứ tránh xa hết.",
+      tag: "BÌNH AN",
+      headline: "Lòng lúc nào cũng yên",
+      text: "Chúc {name} năm 2027 giữ được cái đầu nhẹ và lòng bình yên. Chuyện gì nằm ngoài tầm kiểm soát thì cứ để nó trôi qua, đừng tự làm khó mình vì mấy điều nhỏ nhặt nha.",
     },
     {
-      tag: "BÊN CẠNH",
-      headline: "Lúc nào rảnh cứ nhắn",
-      text: "Năm mới có chuyện gì vui muốn khoe, hay lỡ hôm nào chán chẳng biết kể với ai, thì {name} cứ nhắn cho tớ nha. Không cần dịp gì đâu, tớ vẫn luôn ở đây nghe.",
+      tag: "QUANH MÌNH",
+      headline: "Toàn gặp người tử tế",
+      text: "Mong xung quanh {name} năm nay toàn là những người thật lòng, nói chuyện thoải mái và biết trân trọng nhau. Còn ai hay làm {name} bực mình thì tự động tránh xa hết cho nhẹ người.",
     },
     {
-      tag: "CẢM ƠN",
-      headline: "Cảm ơn {name} nha",
-      text: "Thật sự thì nói chuyện với {name} năm nay vui lắm. Cảm ơn vì lúc nào {name} cũng dễ thương và tự nhiên như thế. Sang 2027 hy vọng mình đi cà phê với nhau nhiều hơn.",
+      tag: "GIA ĐÌNH",
+      headline: "Nhà cửa luôn ấm áp",
+      text: "Chúc {name} và gia đình năm mới lúc nào cũng mạnh khỏe, bình an, có nhiều bữa cơm đông đủ tiếng cười. Về nhà lúc nào cũng thấy ấm áp và được nạp lại năng lượng.",
+    },
+    {
+      tag: "TÌNH BẠN",
+      headline: "Lúc nào rảnh cứ nhắn nha",
+      text: "Năm mới có chuyện gì vui muốn kể, hay hôm nào tự dưng chán chẳng biết nói với ai, thì {name} cứ nhắn cho tớ nha. Lúc nào rảnh mình hẹn nhau làm ly nước nói chuyện xàm xí cũng vui.",
     },
     {
       tag: "CHÀO 2027",
       headline: "Happy New Year, {name}",
-      text: "Viết dài quá sợ {name} đọc mỏi mắt mất. Chúc {name} năm 2027 bình an, hay cười và thật hạnh phúc với những gì {name} chọn nha. Giờ thì ngắm pháo hoa thôi!",
+      text: "Viết dài quá sợ {name} đọc mỏi mắt mất. Chúc {name} một năm 2027 thật rực rỡ, khỏe mạnh, hay cười và tự hào về những gì mình làm được nha. Giờ thì ngắm pháo hoa thôi!",
     },
   ],
 
