@@ -17,14 +17,13 @@ const CONFIG = {
   // Đích đếm ngược (GMT+7)
   targetISO: "2027-01-01T00:00:00+07:00",
 
-  // Nhạc nền trước 00:00 (đã nối sẵn bản Piano Happy New Year bạn gửi)
-  christmasMusicUrl: `${BASE_PATH}/happy-new-year-piano.mp3`,
-  // Bỏ qua 2 giây im lặng đầu file để tiếng piano vang lên ngay
-  christmasStartSec: 2.0,
+  // Nhạc nền trước 00:00 (đã cắt sẵn ID3 + đoạn im lặng đầu file -> phát tức thì)
+  christmasMusicUrl: `${BASE_PATH}/happy-new-year-piano.mp3?v=202715`,
+  christmasStartSec: 0,
 
-  // Nhạc giao thừa lúc 00:00:00 (đúng đoạn điệp khúc ABBA gốc)
-  newYearMusicUrl: `${BASE_PATH}/happy-new-year.mp3`,
-  newYearStartSec: 46.8,
+  // Nhạc giao thừa lúc 00:00:00 (đã cắt sẵn vào thẳng điệp khúc ABBA gốc)
+  newYearMusicUrl: `${BASE_PATH}/happy-new-year.mp3?v=202715`,
+  newYearStartSec: 0,
 
   // Lời nhắn ngắn gọn, tự nhiên hiện trên màn hình Happy New Year ({name} tự đổi theo tên đã nhập)
   message:
@@ -268,35 +267,57 @@ class AudioDirector {
     this.nyAudioFailed = false;
     this.nyFadeTimer = null;
     this.nyStartSec = Number(CONFIG.newYearStartSec) || 0;
+    this.secondaryWarmed = false;
+
+    const early = window.__EARLY_AUDIO || null;
+    const isAfterMidnight = Date.now() >= Date.parse(CONFIG.targetISO);
 
     if (CONFIG.christmasMusicUrl && CONFIG.christmasMusicUrl.trim()) {
-      this.xmasAudioEl = new Audio(CONFIG.christmasMusicUrl.trim());
-      this.xmasAudioEl.preload = "auto";
+      this.xmasAudioEl =
+        early && early.phase === "christmas" && early.el
+          ? early.el
+          : new Audio(CONFIG.christmasMusicUrl.trim());
+      this.xmasAudioEl.preload = isAfterMidnight ? "none" : "auto";
+      this.xmasAudioEl.loop = true;
       this.xmasAudioEl.volume = 0;
-      this.xmasAudioEl.addEventListener("ended", () => {
-        if (this.phase !== "christmas" || this.muted) return;
-        this.seekAudio(this.xmasAudioEl, this.xmasStartSec).then(() => {
-          this.xmasAudioEl.play().catch(() => {});
-        });
-      });
       this.xmasAudioEl.addEventListener("error", () => {
         this.xmasAudioFailed = true;
       });
     }
 
     if (CONFIG.newYearMusicUrl && CONFIG.newYearMusicUrl.trim()) {
-      this.nyAudioEl = new Audio(CONFIG.newYearMusicUrl.trim());
-      this.nyAudioEl.preload = "auto";
+      this.nyAudioEl =
+        early && early.phase === "newyear" && early.el
+          ? early.el
+          : new Audio(CONFIG.newYearMusicUrl.trim());
+      this.nyAudioEl.preload = isAfterMidnight ? "auto" : "none";
+      this.nyAudioEl.loop = true;
       this.nyAudioEl.volume = 0;
-      this.nyAudioEl.addEventListener("ended", () => {
-        if (this.phase !== "newyear" || this.muted) return;
-        this.seekAudio(this.nyAudioEl, this.nyStartSec).then(() => {
-          this.nyAudioEl.play().catch(() => {});
-        });
-      });
       this.nyAudioEl.addEventListener("error", () => {
         this.nyAudioFailed = true;
       });
+    }
+
+    // Load the secondary track quietly AFTER the active track is ready (zero initial contention)
+    if (!isAfterMidnight && this.xmasAudioEl && this.nyAudioEl) {
+      const warm = () => this.warmSecondaryTrack();
+      if (this.xmasAudioEl.readyState >= 4) {
+        setTimeout(warm, 600);
+      } else {
+        this.xmasAudioEl.addEventListener("canplaythrough", warm, { once: true });
+        setTimeout(warm, 3500);
+      }
+    }
+  }
+
+  warmSecondaryTrack() {
+    if (this.secondaryWarmed || !this.nyAudioEl || this.nyAudioFailed) return;
+    this.secondaryWarmed = true;
+    this.nyAudioEl.preload = "auto";
+    try {
+      if (this.nyAudioEl.readyState === 0) this.nyAudioEl.load();
+    } catch {
+      // ignore
     }
   }
 
@@ -716,7 +737,7 @@ class AudioDirector {
     return true;
   }
 
-  playTrackFrom(el, startSec, targetVol, fadeMs, fadeKey) {
+  playTrackFrom(el, startSec, targetVol, fadeMs, fadeKey, startVol = 0.18) {
     if (!el) return Promise.resolve(false);
 
     // Prevent pointerdown/click burst from aborting an in-flight play() call
@@ -725,6 +746,7 @@ class AudioDirector {
     }
 
     const applySeek = () => {
+      if (startSec <= 0) return;
       try {
         const max = Number.isFinite(el.duration) ? Math.max(0, el.duration - 1) : startSec;
         el.currentTime = Math.min(startSec, max);
@@ -737,7 +759,7 @@ class AudioDirector {
     if (this.mutedPrimedEl === el && !el.paused) {
       el.muted = false;
       applySeek();
-      this.fadeVolume(el, 0.08, targetVol, Math.min(400, fadeMs), null, fadeKey);
+      this.fadeVolume(el, startVol, targetVol, fadeMs, null, fadeKey);
       this.mutedPrimedEl = null;
       this.playing = true;
       this.awaitingGesture = false;
@@ -746,10 +768,12 @@ class AudioDirector {
     }
 
     el.muted = false;
-    if (el.readyState >= 1) {
-      applySeek();
-    } else {
-      el.addEventListener("loadedmetadata", applySeek, { once: true });
+    if (startSec > 0) {
+      if (el.readyState >= 1) {
+        applySeek();
+      } else {
+        el.addEventListener("loadedmetadata", applySeek, { once: true });
+      }
     }
 
     // IMPORTANT: invoke play() synchronously to keep user-gesture activation on Safari/iOS/Chrome!
@@ -759,7 +783,7 @@ class AudioDirector {
         if (el.readyState >= 1 && startSec > 0 && el.currentTime < startSec - 0.5) {
           applySeek();
         }
-        this.fadeVolume(el, 0, targetVol, fadeMs, null, fadeKey);
+        this.fadeVolume(el, startVol, targetVol, fadeMs, null, fadeKey);
         this.mutedPrimedEl = null;
         this.playing = true;
         this.awaitingGesture = false;
@@ -834,8 +858,9 @@ class AudioDirector {
         this.xmasAudioEl,
         this.xmasStartSec,
         0.72,
-        600,
-        "xmasFadeTimer"
+        280,
+        "xmasFadeTimer",
+        0.18
       );
     }
 
@@ -883,8 +908,9 @@ class AudioDirector {
         this.nyAudioEl,
         this.nyStartSec,
         0.88,
-        700,
-        "nyFadeTimer"
+        320,
+        "nyFadeTimer",
+        0.22
       );
     }
 

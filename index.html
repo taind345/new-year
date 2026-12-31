@@ -13,6 +13,20 @@
     />
     <meta name="theme-color" content="#050812" />
 
+    <!-- Bắt đầu tải ngay bài nhạc đang dùng ở mili-giây 0 -->
+    <script>
+      (function () {
+        var isNY = Date.now() >= Date.parse("2027-01-01T00:00:00+07:00");
+        var a = new Audio(
+          isNY ? "./happy-new-year.mp3?v=202715" : "./happy-new-year-piano.mp3?v=202715"
+        );
+        a.preload = "auto";
+        a.loop = true;
+        a.volume = 0;
+        window.__EARLY_AUDIO = { phase: isNY ? "newyear" : "christmas", el: a };
+      })();
+    </script>
+
     <!-- Fonts hỗ trợ tiếng Việt đầy đủ -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,7 +35,7 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="style.css?v=202714" />
+    <link rel="stylesheet" href="style.css?v=202715" />
   </head>
   <body>
     <!-- Bầu trời đêm mùa đông & tuyết 3D tầng sau -->
@@ -349,6 +363,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="app.js?v=202714" defer></script>
+    <script src="app.js?v=202715" defer></script>
   </body>
 </html>
