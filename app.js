@@ -2148,6 +2148,7 @@ const APP = {
   arrived: false,
   celebrateStartedAt: 0,
   nameGateOpen: false,
+  nameGateMode: "first", // "first" | "edit"
   pendingRitual: false,
   lastDateText: "",
   lastRenderedSec: -1,
@@ -2161,6 +2162,8 @@ const APP = {
 };
 
 const els = {
+  editNameBtn: document.getElementById("editNameBtn"),
+  navNameText: document.getElementById("navNameText"),
   heroEyebrow: document.getElementById("heroEyebrow"),
   heroTitle: document.getElementById("heroTitle"),
   clockDeck: document.getElementById("clockDeck"),
@@ -2200,6 +2203,8 @@ const els = {
   wishSaveBtn: document.getElementById("wishSaveBtn"),
   wishRestartBtn: document.getElementById("wishRestartBtn"),
   nameGate: document.getElementById("nameGate"),
+  nameGateTitle: document.getElementById("nameGateTitle"),
+  nameGateSub: document.getElementById("nameGateSub"),
   nameForm: document.getElementById("nameForm"),
   nameInput: document.getElementById("nameInput"),
   nameSubmitBtn: document.getElementById("nameSubmitBtn"),
@@ -2489,6 +2494,13 @@ function startMidnightRitual() {
    ========================================================================== */
 function applyPersonalization() {
   const cleanName = (APP.toName || "").trim();
+  if (els.navNameText) {
+    els.navNameText.textContent = cleanName || "Nhập tên";
+  }
+  els.editNameBtn?.setAttribute(
+    "aria-label",
+    cleanName ? `Đổi tên (${cleanName})` : "Nhập tên của bạn"
+  );
   els.recapBadge.textContent = cleanName
     ? `${CONFIG.recapBadge} • ${cleanName.toUpperCase()}`
     : CONFIG.recapBadge;
@@ -2515,15 +2527,33 @@ function applyPersonalization() {
   }
 }
 
-function openNameGate() {
+function openNameGate(isEdit = false) {
   if (!els.nameGate) return;
   APP.nameGateOpen = true;
+  APP.nameGateMode = isEdit ? "edit" : "first";
+
+  if (els.nameGateTitle) {
+    els.nameGateTitle.textContent = isEdit ? "Đổi tên hiển thị," : "Trước khi bắt đầu,";
+  }
+  if (els.nameGateSub) {
+    els.nameGateSub.textContent = isEdit
+      ? "lời chúc sẽ tự cập nhật theo tên mới"
+      : "cho tớ biết tên bạn nha";
+  }
+  if (els.nameSubmitBtn) {
+    els.nameSubmitBtn.textContent = isEdit ? "Lưu tên →" : "Bắt đầu →";
+  }
+  if (els.nameSkipBtn) {
+    els.nameSkipBtn.textContent = isEdit ? "Đóng" : "Bỏ qua";
+  }
+
   els.nameGate.classList.remove("is-closing", "is-hidden");
   if (els.nameInput) {
     els.nameInput.value = APP.toName || "";
     setTimeout(() => {
       try {
         els.nameInput.focus();
+        if (isEdit && els.nameInput.value) els.nameInput.select();
       } catch {
         // ignore on mobile
       }
@@ -2806,7 +2836,12 @@ function init() {
     shouldAskName = true;
   }
 
-  // Name entry form handlers (also unlock autoplay music seamlessly!)
+  // Name entry & edit-name handlers (also unlock autoplay music seamlessly!)
+  els.editNameBtn?.addEventListener("click", () => {
+    audio.playPenTick(true);
+    openNameGate(true);
+  });
+
   els.nameForm?.addEventListener("submit", (e) => {
     e.preventDefault();
     const entered = (els.nameInput?.value || "").trim().replace(/\s+/g, " ").slice(0, 24);
@@ -2814,16 +2849,38 @@ function init() {
       els.nameInput?.focus();
       return;
     }
+    const wasEdit = APP.nameGateMode === "edit";
     APP.toName = entered;
     safeSetStorage(STORAGE_KEY_NAME, entered);
     safeSetStorage(STORAGE_KEY_NAME_SKIPPED, false);
     applyPersonalization();
     finishNameGateAndContinue();
+    if (wasEdit) {
+      showToast(`Đã đổi tên thành ${entered}`);
+    }
   });
 
   els.nameSkipBtn?.addEventListener("click", () => {
-    safeSetStorage(STORAGE_KEY_NAME_SKIPPED, true);
+    if (APP.nameGateMode === "first") {
+      safeSetStorage(STORAGE_KEY_NAME_SKIPPED, true);
+    }
     finishNameGateAndContinue();
+  });
+
+  els.nameGate?.addEventListener("click", (e) => {
+    if (e.target === els.nameGate && APP.nameGateMode === "edit") {
+      finishNameGateAndContinue();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "Escape" &&
+      APP.nameGateOpen &&
+      APP.nameGateMode === "edit"
+    ) {
+      finishNameGateAndContinue();
+    }
   });
 
   // Persistent gesture unlock listeners: keep listening until playback actually succeeds

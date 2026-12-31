@@ -35,7 +35,7 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="style.css?v=202716" />
+    <link rel="stylesheet" href="style.css?v=202717" />
   </head>
   <body>
     <!-- Bầu trời đêm mùa đông & tuyết 3D tầng sau -->
@@ -55,6 +55,28 @@
     <!-- Thanh trên cùng tối giản (dành riêng cho người nhận) -->
     <nav class="top-nav" aria-label="Tiêu đề trang">
       <span class="nav-mark">2026 — 2027</span>
+
+      <button
+        id="editNameBtn"
+        type="button"
+        class="glass-pill glass-pill--name"
+        aria-label="Đổi tên hiển thị"
+        title="Đổi tên hiển thị"
+      >
+        <span class="nav-name-text" id="navNameText">Nhập tên</span>
+        <svg
+          class="nav-edit-icon"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M11.3 2.7a1.5 1.5 0 0 1 2.1 2.1L5.8 12.4l-3 .9.9-3 7.6-7.6z" />
+        </svg>
+      </button>
     </nav>
 
     <div class="page-shell">
@@ -339,7 +361,7 @@
       <div class="name-gate-card">
         <span class="name-gate-eyebrow">2026 — 2027</span>
         <h2 class="name-gate-title" id="nameGateTitle">Trước khi bắt đầu,</h2>
-        <p class="name-gate-sub">cho tớ biết tên bạn nha</p>
+        <p class="name-gate-sub" id="nameGateSub">cho tớ biết tên bạn nha</p>
 
         <form class="name-form" id="nameForm" autocomplete="off">
           <input
@@ -363,6 +385,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="app.js?v=202716" defer></script>
+    <script src="app.js?v=202717" defer></script>
   </body>
 </html>

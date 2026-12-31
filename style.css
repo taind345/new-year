@@ -258,6 +258,42 @@ a {
   border-color: rgba(245, 210, 135, 0.72);
 }
 
+.glass-pill--name {
+  gap: 7px;
+  padding: 0 13px 0 14px;
+  max-width: 190px;
+  border-color: rgba(245, 210, 135, 0.24);
+  background: rgba(12, 19, 36, 0.74);
+  color: rgba(247, 244, 236, 0.88);
+}
+
+.glass-pill--name:hover {
+  border-color: rgba(245, 210, 135, 0.52);
+  background: rgba(245, 210, 135, 0.14);
+  color: var(--gold-bright);
+}
+
+.nav-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 132px;
+}
+
+.nav-edit-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--gold);
+  opacity: 0.78;
+  transition: opacity 0.18s ease, transform 0.18s var(--ease-snap);
+}
+
+.glass-pill--name:hover .nav-edit-icon {
+  opacity: 1;
+  transform: rotate(-8deg) scale(1.06);
+}
+
 .wave-mini {
   display: inline-flex;
   align-items: flex-end;
@@ -1705,6 +1741,15 @@ a {
     font-size: 11.5px;
   }
 
+  .glass-pill--name {
+    max-width: 148px;
+    padding: 0 11px 0 12px;
+  }
+
+  .nav-name-text {
+    max-width: 98px;
+  }
+
   .hero-stage {
     padding: 76px 14px max(24px, calc(env(safe-area-inset-bottom) + 18px));
   }
@@ -1895,6 +1940,14 @@ a {
 }
 
 @media (max-width: 370px) {
+  .glass-pill--name {
+    max-width: 128px;
+  }
+
+  .nav-name-text {
+    max-width: 82px;
+  }
+
   .clock-deck {
     --flap-w: 42px;
     --flap-h: 62px;
