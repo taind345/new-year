@@ -38,42 +38,42 @@ const CONFIG = {
       text: "Cái gì cũ mà làm {name} mệt mỏi, buồn lòng hay tiếc nuối trong năm qua thì thôi bỏ lại đây hết. Xé nháp rồi, từ giờ mở trang mới nhẹ tênh nha.",
     },
     {
-      tag: "01",
+      tag: "SỨC KHỎE",
       headline: "Nhớ giữ sức khỏe đó",
       text: "Năm mới rồi, {name} bớt thức khuya lại một chút nha. Trời lạnh nhớ mặc ấm, đi đâu cũng mang áo khoác, với đừng có bỏ bữa sáng hoài nữa đấy.",
     },
     {
-      tag: "02",
+      tag: "GIẤC NGỦ",
       headline: "Ngủ một giấc thật ngon",
       text: "Mong tối nào {name} đặt lưng xuống cũng dễ ngủ, ngủ thẳng một mạch tới sáng không bị giật mình hay suy nghĩ linh tinh nữa. Sáng dậy thấy người nhẹ hẳn.",
     },
     {
-      tag: "03",
+      tag: "NIỀM VUI",
       headline: "Mấy niềm vui nho nhỏ",
       text: "Tớ chẳng mong gì to tát đâu, chỉ mong ngày nào {name} cũng gặp mấy chuyện dễ thương nhỏ xíu: đồ ăn hợp miệng, quán quen còn bàn đẹp, ra đường gặp toàn đèn xanh.",
     },
     {
-      tag: "04",
+      tag: "DỰ ĐỊNH",
       headline: "Mọi dự định đều xuôi",
       text: "Mấy chuyện {name} đang lo hay đang cố gắng trong đầu, mong sang 2027 mọi thứ đều đi đúng hướng, gặp người tốt bụng giúp đỡ, ví lúc nào cũng rủng rỉnh hơn năm cũ.",
     },
     {
-      tag: "05",
+      tag: "NGHỈ NGƠI",
       headline: "Mệt thì cứ nghỉ thôi",
       text: "Hôm nào thấy đuối hay tụt mood thì {name} cứ cho phép mình lười một bữa, nằm nghe nhạc, uống ly gì đó ngon ngon. Không phải lúc nào cũng cần cố quá đâu nha.",
     },
     {
-      tag: "06",
+      tag: "YÊU THƯƠNG",
       headline: "Luôn được thương yêu",
       text: "Mong xung quanh {name} năm nay toàn là những người tử tế, nói chuyện hợp gu và biết trân trọng sự dễ thương của {name} — mấy chuyện khó chịu cứ tránh xa hết.",
     },
     {
-      tag: "07",
+      tag: "BÊN CẠNH",
       headline: "Lúc nào rảnh cứ nhắn",
       text: "Năm mới có chuyện gì vui muốn khoe, hay lỡ hôm nào chán chẳng biết kể với ai, thì {name} cứ nhắn cho tớ nha. Không cần dịp gì đâu, tớ vẫn luôn ở đây nghe.",
     },
     {
-      tag: "08",
+      tag: "CẢM ƠN",
       headline: "Cảm ơn {name} nha",
       text: "Thật sự thì nói chuyện với {name} năm nay vui lắm. Cảm ơn vì lúc nào {name} cũng dễ thương và tự nhiên như thế. Sang 2027 hy vọng mình đi cà phê với nhau nhiều hơn.",
     },
@@ -170,6 +170,21 @@ function safeSetStorage(key, value) {
 
 function pad2(n) {
   return String(Math.max(0, Math.floor(n))).padStart(2, "0");
+}
+
+const WEEKDAYS_VI = [
+  "Chủ Nhật",
+  "Thứ Hai",
+  "Thứ Ba",
+  "Thứ Tư",
+  "Thứ Năm",
+  "Thứ Sáu",
+  "Thứ Bảy",
+];
+
+function formatVietnameseDate(date) {
+  const wd = WEEKDAYS_VI[date.getDay()];
+  return `${wd} • ${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
 function midiToFreq(midi) {
@@ -298,6 +313,14 @@ class AudioDirector {
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
     return this.ctx;
+  }
+
+  resumeSFXContext() {
+    const ctx = this.ensureContext();
+    if (ctx && ctx.state === "suspended") {
+      return ctx.resume().catch(() => {});
+    }
+    return Promise.resolve();
   }
 
   seekAudio(el, sec) {
@@ -701,6 +724,7 @@ class AudioDirector {
     }
 
     if (this.xmasAudioEl && !this.xmasAudioFailed) {
+      this.resumeSFXContext();
       const el = this.xmasAudioEl;
       const startPlay = () =>
         el
@@ -783,6 +807,7 @@ class AudioDirector {
     }
 
     if (this.nyAudioEl && !this.nyAudioFailed) {
+      this.resumeSFXContext();
       // Call play() synchronously when metadata is ready to preserve user gesture!
       if (this.nyAudioEl.readyState >= 1) {
         try {
@@ -854,8 +879,13 @@ class AudioDirector {
 
   unlockFromGesture() {
     if (this.muted) return Promise.resolve(false);
-    if (this.playing && !this.awaitingGesture) return Promise.resolve(true);
-    return this.tryAutoplay();
+    const sfxPromise = this.resumeSFXContext();
+    if (this.playing && !this.awaitingGesture) {
+      return sfxPromise.then(() => !this.ctx || this.ctx.state === "running");
+    }
+    return Promise.all([this.tryAutoplay(), sfxPromise]).then(
+      ([started]) => Boolean(started) && (!this.ctx || this.ctx.state === "running")
+    );
   }
 
   toggleMute() {
@@ -1532,13 +1562,14 @@ class FireworksEngine {
     cues.forEach(([ms, fn]) => {
       this.showTimers.push(
         setTimeout(() => {
-          if (this.showActive) fn();
+          if (!this.showActive || document.hidden) return;
+          fn();
         }, ms)
       );
     });
 
     this.periodicInterval = setInterval(() => {
-      if (!this.showActive) return;
+      if (!this.showActive || document.hidden) return;
       if (Math.random() < 0.3) {
         this.launchFanSalvo(3, 0.2 + Math.random() * 0.08);
       } else {
@@ -1935,6 +1966,10 @@ const APP = {
   mode: "live", // "live" | "preview"
   previewTargetMs: 0,
   arrived: false,
+  celebrateStartedAt: 0,
+  nameGateOpen: false,
+  pendingRitual: false,
+  lastDateText: "",
   tickInterval: null,
   ritualTimers: [],
   wishIdx: 0,
@@ -2309,6 +2344,7 @@ function applyPersonalization() {
 
 function openNameGate() {
   if (!els.nameGate) return;
+  APP.nameGateOpen = true;
   els.nameGate.classList.remove("is-closing", "is-hidden");
   if (els.nameInput) {
     els.nameInput.value = APP.toName || "";
@@ -2331,34 +2367,65 @@ function closeNameGate() {
   }, 320);
 }
 
-function setCelebrateUI(active, instantCollapse = false) {
+function finishNameGateAndContinue() {
+  APP.nameGateOpen = false;
+  closeNameGate();
+  audio.unlockFromGesture();
+  if (APP.arrived && APP.pendingRitual) {
+    APP.pendingRitual = false;
+    fireworks.startShow();
+    APP.ritualTimers.push(
+      setTimeout(() => {
+        startMidnightRitual();
+      }, 450)
+    );
+  }
+}
+
+function getCurrent2027Date() {
+  const nowMs = Date.now();
+  if (nowMs >= APP.targetMs) {
+    return new Date(nowMs);
+  }
+  const elapsed = Math.max(0, nowMs - (APP.celebrateStartedAt || nowMs));
+  return new Date(APP.targetMs + elapsed);
+}
+
+function updateLive2027Clock(animate = true) {
+  const d = getCurrent2027Date();
+  els.daysWrap?.classList.add("is-hidden");
+  els.colonDays?.classList.add("is-hidden");
+  flapHours.setValue(pad2(d.getHours()), animate);
+  flapMinutes.setValue(pad2(d.getMinutes()), animate);
+  flapSeconds.setValue(pad2(d.getSeconds()), animate);
+  const dateText = formatVietnameseDate(d);
+  if (els.heroSub && dateText !== APP.lastDateText) {
+    APP.lastDateText = dateText;
+    els.heroSub.textContent = dateText;
+  }
+}
+
+function setCelebrateUI(active) {
   document.documentElement.setAttribute("data-celebrate", String(active));
   if (active) {
     els.heroEyebrow.textContent = APP.toName
       ? `GỬI ${APP.toName.toUpperCase()}`
       : "CHÀO NĂM MỚI";
     els.heroTitle.innerHTML = "Happy New Year <em>2027</em>";
-    els.heroSub.classList.add("is-hidden");
+    els.heroSub.classList.remove("is-hidden");
+    els.heroSub.classList.add("is-live-date");
     els.heroSurprise?.classList.add("is-hidden");
     els.heroMessage.textContent = personalizeText(APP.message);
     els.heroMessage.classList.remove("is-hidden");
     els.celebrateActions.classList.remove("is-hidden");
-
-    if (instantCollapse) {
-      els.clockDeck?.classList.add("is-celebrating");
-    } else {
-      APP.ritualTimers.push(
-        setTimeout(() => {
-          els.clockDeck?.classList.add("is-celebrating");
-        }, 900)
-      );
-    }
+    els.clockDeck?.classList.add("is-celebrating");
   } else {
     els.heroEyebrow.textContent = APP.toName
       ? `CHÀO ${APP.toName.toUpperCase()}`
       : "ĐẾM NGƯỢC SANG NĂM MỚI";
     els.heroTitle.innerHTML = "Chờ khoảnh khắc <em>2027</em>";
-    els.heroSub.classList.remove("is-hidden");
+    els.heroSub.classList.remove("is-hidden", "is-live-date");
+    APP.lastDateText = "";
     els.heroSurprise?.classList.remove("is-hidden");
     els.heroMessage.classList.add("is-hidden");
     els.celebrateActions.classList.add("is-hidden");
@@ -2369,26 +2436,50 @@ function setCelebrateUI(active, instantCollapse = false) {
 function triggerNewYear(instant = false) {
   if (APP.arrived) return;
   APP.arrived = true;
-
-  flapDays.setValue("00", !instant);
-  flapHours.setValue("00", !instant);
-  flapMinutes.setValue("00", !instant);
-  flapSeconds.setValue("00", !instant);
-  els.daysWrap.classList.add("is-hidden");
-  els.colonDays.classList.add("is-hidden");
+  APP.celebrateStartedAt = Date.now();
+  if (APP.tickInterval) {
+    clearInterval(APP.tickInterval);
+    APP.tickInterval = null;
+  }
 
   const alreadyTorn = !IS_PREVIEW_ROUTE && Date.now() >= APP.targetMs && APP.recapTorn;
-  setCelebrateUI(true, instant || alreadyTorn);
+  setCelebrateUI(true);
+
+  if (instant) {
+    // Entering directly after 00:00 (or preview "Xem 00:00 ngay"): show live 2027 time immediately
+    updateLive2027Clock(false);
+  } else {
+    // Live midnight strike from countdown: land cleanly on 00:00:00, then tick into 00:00:01...
+    els.daysWrap?.classList.add("is-hidden");
+    els.colonDays?.classList.add("is-hidden");
+    flapDays.setValue("00", true);
+    flapHours.setValue("00", true);
+    flapMinutes.setValue("00", true);
+    flapSeconds.setValue("00", true);
+    const d0 = getCurrent2027Date();
+    const dt = formatVietnameseDate(d0);
+    APP.lastDateText = dt;
+    if (els.heroSub) els.heroSub.textContent = dt;
+  }
+
+  APP.tickInterval = setInterval(() => updateLive2027Clock(true), 250);
+
   fireworks.startShow();
   audio.switchToNewYear();
 
-  // On main route, if already torn/erased in this browser, stay cleanly on Happy New Year screen
   if (alreadyTorn) {
+    APP.pendingRitual = false;
     applyErasedState(true);
     return;
   }
 
-  // Pull up the real "Năm nay tớ đã..." card -> rip & erase -> wishes deck
+  // If first-visit Name Gate is currently open, defer the card pull-up & tear ritual
+  // until the user finishes entering/skipping their name so they see & hear the full show!
+  if (APP.nameGateOpen) {
+    APP.pendingRitual = true;
+    return;
+  }
+
   APP.ritualTimers.push(
     setTimeout(() => {
       startMidnightRitual();
@@ -2425,6 +2516,8 @@ function updateClock() {
 function setMode(nextMode, previewSec = 5) {
   APP.mode = nextMode;
   APP.arrived = false;
+  APP.pendingRitual = false;
+  APP.lastDateText = "";
   if (APP.tickInterval) clearInterval(APP.tickInterval);
   closeRitualOverlay();
   fireworks.stopShow();
@@ -2494,6 +2587,8 @@ function wirePreviewDock() {
   byId("btnTestReset")?.addEventListener("click", () => {
     APP.recapTorn = false;
     APP.toName = "";
+    APP.pendingRitual = false;
+    APP.nameGateOpen = true;
     safeSetStorage(STORAGE_KEY_TORN, false);
     safeSetStorage(STORAGE_KEY_NAME, "");
     safeSetStorage(STORAGE_KEY_NAME_SKIPPED, false);
@@ -2543,14 +2638,12 @@ function init() {
     safeSetStorage(STORAGE_KEY_NAME, entered);
     safeSetStorage(STORAGE_KEY_NAME_SKIPPED, false);
     applyPersonalization();
-    closeNameGate();
-    audio.unlockFromGesture();
+    finishNameGateAndContinue();
   });
 
   els.nameSkipBtn?.addEventListener("click", () => {
     safeSetStorage(STORAGE_KEY_NAME_SKIPPED, true);
-    closeNameGate();
-    audio.unlockFromGesture();
+    finishNameGateAndContinue();
   });
 
   // Persistent gesture unlock listeners: keep listening until playback actually succeeds
@@ -2650,6 +2743,9 @@ function init() {
   } else if (!IS_PREVIEW_ROUTE && APP.recapTorn) {
     applyErasedState(true);
   }
+
+  // Set nameGateOpen BEFORE setMode so post-00:00 direct entry defers the tear ritual cleanly
+  APP.nameGateOpen = shouldAskName;
 
   // Run setMode BEFORE autoplay so revisiting after 00:00 goes straight to Happy New Year music!
   setMode("live");
