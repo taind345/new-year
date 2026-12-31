@@ -100,6 +100,7 @@ const CONFIG = {
    Helpers & Storage
    ========================================================================== */
 const STORAGE_KEY_RECAP = "ny2027_recap_v1";
+const STORAGE_KEY_TORN = "ny2027_recap_torn_v1";
 
 function safeGetStorage(key, fallback) {
   try {
@@ -379,74 +380,123 @@ class AudioDirector {
     overtone.stop(startTime + Math.min(0.6, duration + 0.1));
   }
 
-  playCelesta(ctx, bus, midi, startTime, duration, velocity = 0.04) {
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(midiToFreq(midi + 12), startTime);
+  playSleighBell(ctx, bus, startTime, accent = 1) {
+    if (!this.noiseBuffer) return;
+    // Crisp metallic sleigh-bell shake (high-pass shimmer + metallic partials)
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(5200, startTime);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(8400, startTime);
+    bp.Q.value = 1.8;
+
     const g = ctx.createGain();
+    const peak = 0.036 * accent;
     g.gain.setValueAtTime(0.0001, startTime);
-    g.gain.linearRampToValueAtTime(velocity, startTime + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.35);
-    osc.connect(g);
+    g.gain.linearRampToValueAtTime(peak, startTime + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.085);
+
+    src.connect(hp);
+    hp.connect(bp);
+    bp.connect(g);
     g.connect(bus);
-    this.registerNode(osc);
-    osc.start(startTime);
-    osc.stop(startTime + duration + 0.4);
+    this.registerNode(src);
+    src.start(startTime, Math.random() * 0.5, 0.1);
+
+    // Delicate metallic jingle bell ring partials
+    const bellFreqs = accent >= 1 ? [3520, 4698] : [3951];
+    bellFreqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, startTime);
+      const bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.0001, startTime);
+      bg.gain.linearRampToValueAtTime(0.011 * accent * (idx === 0 ? 1 : 0.7), startTime + 0.004);
+      bg.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.14);
+      osc.connect(bg);
+      bg.connect(bus);
+      this.registerNode(osc);
+      osc.start(startTime);
+      osc.stop(startTime + 0.16);
+    });
   }
 
-  getSilentNightScore() {
-    // Key of C Major, 3/4 gentle waltz
-    const beat = 0.6;
-    const beatsPerBar = 3;
+  playGlockenspiel(ctx, bus, midi, startTime, duration, velocity = 0.095) {
+    const freq = midiToFreq(midi);
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    const harmonic = ctx.createOscillator();
+    harmonic.type = "sine";
+    harmonic.frequency.setValueAtTime(freq * 2.0, startTime);
+
+    const g1 = ctx.createGain();
+    g1.gain.setValueAtTime(0.0001, startTime);
+    g1.gain.linearRampToValueAtTime(velocity, startTime + 0.008);
+    g1.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.max(0.28, duration * 1.15));
+
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.0001, startTime);
+    g2.gain.linearRampToValueAtTime(velocity * 0.25, startTime + 0.005);
+    g2.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.18);
+
+    osc.connect(g1);
+    harmonic.connect(g2);
+    g1.connect(bus);
+    g2.connect(bus);
+
+    this.registerNode(osc);
+    this.registerNode(harmonic);
+    osc.start(startTime);
+    harmonic.start(startTime);
+    osc.stop(startTime + Math.max(0.32, duration * 1.2));
+    harmonic.stop(startTime + 0.2);
+  }
+
+  getJingleBellsScore() {
+    // Upbeat joyful 167 BPM chorus in bright C5-G5 register (4/4)
+    const beat = 0.36;
+    const beatsPerBar = 4;
     const bars = [
-      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 2.8]] },
-      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 2.8]] },
-      { chord: [43, 50, 59], notes: [[74, 0, 2], [74, 2, 1]] },
-      { chord: [43, 53, 59], notes: [[71, 0, 2.8]] },
-      { chord: [48, 55, 60], notes: [[72, 0, 2], [72, 2, 1]] },
-      { chord: [48, 55, 60], notes: [[67, 0, 2.8]] },
-      { chord: [41, 53, 57], notes: [[69, 0, 2], [69, 2, 1]] },
-      { chord: [41, 53, 57], notes: [[72, 0, 1.5], [71, 1.5, 0.5], [69, 2, 1]] },
-      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 2.8]] },
-      { chord: [41, 53, 57], notes: [[69, 0, 2], [69, 2, 1]] },
-      { chord: [41, 53, 57], notes: [[72, 0, 1.5], [71, 1.5, 0.5], [69, 2, 1]] },
-      { chord: [48, 55, 60], notes: [[67, 0, 1.5], [69, 1.5, 0.5], [67, 2, 1]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 2.8]] },
-      { chord: [43, 50, 59], notes: [[74, 0, 2], [74, 2, 1]] },
-      { chord: [43, 53, 59], notes: [[77, 0, 1.5], [74, 1.5, 0.5], [71, 2, 1]] },
-      { chord: [48, 55, 64], notes: [[72, 0, 2.8]] },
-      { chord: [48, 55, 64], notes: [[76, 0, 2.8]] },
-      { chord: [48, 55, 60], notes: [[72, 0, 1], [67, 1, 1], [64, 2, 1]] },
-      { chord: [43, 53, 59], notes: [[67, 0, 1.5], [65, 1.5, 0.5], [62, 2, 1]] },
-      { chord: [48, 55, 60], notes: [[60, 0, 3.6]] },
+      { chord: [48, 55, 60], notes: [[76, 0, 1], [76, 1, 1], [76, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[76, 0, 1], [76, 1, 1], [76, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[76, 0, 1], [79, 1, 1], [72, 2, 1.5], [74, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[76, 0, 3.6]] },
+      { chord: [41, 53, 57], notes: [[77, 0, 1], [77, 1, 1], [77, 2, 1.5], [77, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[77, 0, 1], [76, 1, 1], [76, 2, 1], [76, 3, 0.5], [76, 3.5, 0.5]] },
+      { chord: [43, 50, 55], notes: [[76, 0, 1], [74, 1, 1], [74, 2, 1], [76, 3, 1]] },
+      { chord: [43, 53, 59], notes: [[74, 0, 2], [79, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[76, 0, 1], [76, 1, 1], [76, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[76, 0, 1], [76, 1, 1], [76, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[76, 0, 1], [79, 1, 1], [72, 2, 1.5], [74, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[76, 0, 3.6]] },
+      { chord: [41, 53, 57], notes: [[77, 0, 1], [77, 1, 1], [77, 2, 1.5], [77, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[77, 0, 1], [76, 1, 1], [76, 2, 1], [76, 3, 0.5], [76, 3.5, 0.5]] },
+      { chord: [43, 53, 59], notes: [[79, 0, 1], [79, 1, 1], [77, 2, 1], [74, 3, 1]] },
+      { chord: [48, 55, 60], notes: [[72, 0, 3.6]] },
     ];
     return { beat, beatsPerBar, bars };
   }
 
-  getJingleBellsScore() {
-    // Key of C Major, 4/4 cozy music-box arrangement
-    const beat = 0.48;
+  getDeckTheHallsScore() {
+    // Cheerful fast 167 BPM Deck the Halls (4/4, C5-G5)
+    const beat = 0.36;
     const beatsPerBar = 4;
     const bars = [
-      { chord: [48, 55, 60], notes: [[64, 0, 1], [64, 1, 1], [64, 2, 2]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 1], [64, 1, 1], [64, 2, 2]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 1], [67, 1, 1], [60, 2, 1.5], [62, 3.5, 0.5]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 3.8]] },
-      { chord: [41, 53, 57], notes: [[65, 0, 1], [65, 1, 1], [65, 2, 1.5], [65, 3.5, 0.5]] },
-      { chord: [48, 55, 60], notes: [[65, 0, 1], [64, 1, 1], [64, 2, 1], [64, 3, 0.5], [64, 3.5, 0.5]] },
-      { chord: [43, 50, 55], notes: [[64, 0, 1], [62, 1, 1], [62, 2, 1], [64, 3, 1]] },
-      { chord: [43, 53, 59], notes: [[62, 0, 2], [67, 2, 2]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 1], [64, 1, 1], [64, 2, 2]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 1], [64, 1, 1], [64, 2, 2]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 1], [67, 1, 1], [60, 2, 1.5], [62, 3.5, 0.5]] },
-      { chord: [48, 55, 60], notes: [[64, 0, 3.8]] },
-      { chord: [41, 53, 57], notes: [[65, 0, 1], [65, 1, 1], [65, 2, 1.5], [65, 3.5, 0.5]] },
-      { chord: [48, 55, 60], notes: [[65, 0, 1], [64, 1, 1], [64, 2, 1], [64, 3, 0.5], [64, 3.5, 0.5]] },
-      { chord: [43, 53, 59], notes: [[67, 0, 1], [67, 1, 1], [65, 2, 1], [62, 3, 1]] },
-      { chord: [48, 55, 60], notes: [[60, 0, 3.6]] },
+      { chord: [48, 55, 60], notes: [[79, 0, 1.5], [77, 1.5, 0.5], [76, 2, 1], [74, 3, 1]] },
+      { chord: [48, 55, 60], notes: [[72, 0, 1], [74, 1, 1], [76, 2, 1], [72, 3, 1]] },
+      { chord: [43, 50, 55], notes: [[74, 0, 0.5], [76, 0.5, 0.5], [77, 1, 0.5], [74, 1.5, 0.5], [76, 2, 1.5], [74, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[72, 0, 1], [71, 1, 1], [72, 2, 2]] },
+      { chord: [48, 55, 60], notes: [[79, 0, 1.5], [77, 1.5, 0.5], [76, 2, 1], [74, 3, 1]] },
+      { chord: [41, 53, 57], notes: [[72, 0, 1], [74, 1, 1], [76, 2, 1], [72, 3, 1]] },
+      { chord: [43, 53, 59], notes: [[74, 0, 0.5], [76, 0.5, 0.5], [77, 1, 0.5], [74, 1.5, 0.5], [76, 2, 1.5], [74, 3.5, 0.5]] },
+      { chord: [48, 55, 60], notes: [[72, 0, 1], [71, 1, 1], [72, 2, 2]] },
     ];
     return { beat, beatsPerBar, bars };
   }
@@ -462,8 +512,8 @@ class AudioDirector {
 
     const score =
       this.xmasSongIdx % 2 === 0
-        ? this.getSilentNightScore()
-        : this.getJingleBellsScore();
+        ? this.getJingleBellsScore()
+        : this.getDeckTheHallsScore();
     this.xmasSongIdx += 1;
 
     const { beat, beatsPerBar, bars } = score;
@@ -472,25 +522,28 @@ class AudioDirector {
 
     bars.forEach((bar, bIdx) => {
       const start = t0 + bIdx * barLen;
-      // Soft left-hand piano arpeggio
-      this.playFeltPiano(ctx, this.xmasBus, bar.chord[0], start, barLen * 0.94, 0.075);
-      for (let b = 1; b < beatsPerBar; b++) {
-        const note = bar.chord[b % bar.chord.length];
-        this.playFeltPiano(ctx, this.xmasBus, note, start + b * beat, beat * 1.1, 0.042);
+      // Bouncy upbeat bass + piano chord stabs
+      this.playFeltPiano(ctx, this.xmasBus, bar.chord[0], start, beat * 1.4, 0.095);
+      this.playFeltPiano(ctx, this.xmasBus, bar.chord[1], start + beat, beat * 0.8, 0.055);
+      this.playFeltPiano(ctx, this.xmasBus, bar.chord[0] + 12, start + beat * 2, beat * 1.1, 0.068);
+      this.playFeltPiano(ctx, this.xmasBus, bar.chord[2], start + beat * 3, beat * 0.8, 0.055);
+
+      // Rhythmic sleigh bells shaking on every beat (stronger on 1 & 3)
+      for (let b = 0; b < beatsPerBar; b++) {
+        const accent = b === 0 || b === 2 ? 1.15 : 0.72;
+        this.playSleighBell(ctx, this.xmasBus, start + b * beat, accent);
       }
 
-      // Melody + celesta shimmer on held notes
+      // Bright joyful glockenspiel + warm piano melody
       bar.notes.forEach(([midi, startBeat, durBeats]) => {
         const nt = start + startBeat * beat;
         const nd = durBeats * beat;
-        this.playFeltPiano(ctx, this.xmasBus, midi, nt, nd, 0.125);
-        if (durBeats >= 1.5) {
-          this.playCelesta(ctx, this.xmasBus, midi, nt, nd, 0.032);
-        }
+        this.playFeltPiano(ctx, this.xmasBus, midi - 12, nt, nd, 0.085);
+        this.playGlockenspiel(ctx, this.xmasBus, midi, nt, nd, 0.11);
       });
     });
 
-    const totalMs = (bars.length * barLen + 0.9) * 1000;
+    const totalMs = (bars.length * barLen + 0.4) * 1000;
     this.xmasTimer = setTimeout(() => {
       this.scheduleNextXmasSong(sessionId);
     }, totalMs);
@@ -1811,6 +1864,7 @@ const APP = {
   ritualTimers: [],
   wishIdx: 0,
   recapChecked: new Set(safeGetStorage(STORAGE_KEY_RECAP, [])),
+  recapTorn: Boolean(safeGetStorage(STORAGE_KEY_TORN, false)),
   toastTimer: null,
 };
 
@@ -1826,13 +1880,17 @@ const els = {
   fireworkBurstBtn: document.getElementById("fireworkBurstBtn"),
   replayWishesBtn: document.getElementById("replayWishesBtn"),
   downloadCardBtn: document.getElementById("downloadCardBtn"),
+  scrollCue: document.getElementById("scrollCue"),
   daysWrap: document.getElementById("flap-days-wrap"),
   colonDays: document.getElementById("colon-days"),
+  recapSection: document.getElementById("recapSection"),
   recapBadge: document.getElementById("recapBadge"),
   recapProgressFill: document.getElementById("recapProgressFill"),
   recapScore: document.getElementById("recapScore"),
   recapGrid: document.getElementById("recapGrid"),
   recapMood: document.getElementById("recapMood"),
+  recapSavedBadge: document.getElementById("recapSavedBadge"),
+  saveRecapBtn: document.getElementById("saveRecapBtn"),
   downloadRecapPngBtn: document.getElementById("downloadRecapPngBtn"),
   resetRecapBtn: document.getElementById("resetRecapBtn"),
   ritualOverlay: document.getElementById("ritualOverlay"),
@@ -2036,22 +2094,57 @@ function openWishesOnly() {
   renderWishSlide(0, true);
 }
 
+function applyErasedState(erased) {
+  els.recapSection?.classList.toggle("is-erased", erased);
+  els.scrollCue?.classList.toggle("is-erased", erased);
+}
+
+function buildClonedRecapCard(scale) {
+  const originalCard = els.recapSection?.querySelector(".recap-card");
+  if (!originalCard) return null;
+  const clone = originalCard.cloneNode(true);
+  clone.classList.add("tear-card-clone");
+  // Remove duplicate IDs from clone so document IDs stay unique
+  clone.removeAttribute("id");
+  clone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+  clone.style.transform = `scale(${scale.toFixed(3)})`;
+  return clone;
+}
+
 function startMidnightRitual() {
   clearRitualTimers();
-  const snapHTML = buildSnapshotHTML();
-  els.tearHalfLeft.innerHTML = snapHTML;
-  els.tearHalfRight.innerHTML = snapHTML;
+
+  const stageW = Math.min(620, window.innerWidth * 0.94);
+  const scale = Math.min(0.68, stageW / 880);
+
+  els.tearHalfLeft.innerHTML = "";
+  els.tearHalfRight.innerHTML = "";
+
+  const leftClone = buildClonedRecapCard(scale);
+  const rightClone = buildClonedRecapCard(scale);
+  if (leftClone && rightClone) {
+    els.tearHalfLeft.appendChild(leftClone);
+    els.tearHalfRight.appendChild(rightClone);
+  } else {
+    const snapHTML = buildSnapshotHTML();
+    els.tearHalfLeft.innerHTML = snapHTML;
+    els.tearHalfRight.innerHTML = snapHTML;
+  }
 
   els.ritualOverlay.classList.remove("is-hidden");
   els.wishDeck.classList.add("is-hidden");
   els.tearStage.classList.remove("is-ripping");
   els.tearStage.classList.remove("is-hidden");
 
-  // Phase 1: hold lifted card briefly, then rip cleanly down the center seam
+  // Phase 1: hold lifted card briefly, then rip cleanly down the jagged center seam
   APP.ritualTimers.push(
     setTimeout(() => {
       audio.playPaperRip();
       els.tearStage.classList.add("is-ripping");
+      // Erase the real card beneath & persist to browser storage
+      APP.recapTorn = true;
+      safeSetStorage(STORAGE_KEY_TORN, true);
+      applyErasedState(true);
     }, 1150)
   );
 
@@ -2104,7 +2197,13 @@ function triggerNewYear(instant = false) {
   fireworks.startShow();
   audio.switchToNewYear();
 
-  // Pull up "Năm nay tớ đã..." card -> rip -> wishes deck after brief opening salvo
+  // On main route, if already torn/erased in this browser, do not replay the tear ritual
+  if (!IS_PREVIEW_ROUTE && APP.recapTorn) {
+    applyErasedState(true);
+    return;
+  }
+
+  // Pull up the real "Năm nay tớ đã..." card -> rip & erase -> wishes deck
   APP.ritualTimers.push(
     setTimeout(() => {
       startMidnightRitual();
@@ -2202,8 +2301,11 @@ function wirePreviewDock() {
   });
 
   byId("btnTestReset")?.addEventListener("click", () => {
+    APP.recapTorn = false;
+    safeSetStorage(STORAGE_KEY_TORN, false);
+    applyErasedState(false);
     setMode("live");
-    showToast("Đã quay về đếm ngược thật");
+    showToast("Đã khôi phục thẻ & quay về đếm ngược thật");
   });
 }
 
@@ -2279,6 +2381,16 @@ function init() {
     fireworks.launchShell(nx, ny, null, 1.25);
   });
 
+  els.saveRecapBtn?.addEventListener("click", () => {
+    audio.playPenTick(true);
+    safeSetStorage(STORAGE_KEY_RECAP, Array.from(APP.recapChecked));
+    if (els.recapSavedBadge) {
+      els.recapSavedBadge.textContent = `✓ Đã lưu ${APP.recapChecked.size}/${CONFIG.recapItems.length} mục trên trình duyệt`;
+      els.recapSavedBadge.classList.add("is-saved");
+    }
+    showToast("Đã lưu bảng Năm nay tớ đã... trên trình duyệt!");
+  });
+
   els.downloadRecapPngBtn.addEventListener("click", () => {
     exportRecapPNG();
   });
@@ -2286,9 +2398,18 @@ function init() {
   els.resetRecapBtn.addEventListener("click", () => {
     APP.recapChecked.clear();
     safeSetStorage(STORAGE_KEY_RECAP, []);
+    if (els.recapSavedBadge) {
+      els.recapSavedBadge.textContent = "Tự động lưu trên trình duyệt";
+      els.recapSavedBadge.classList.remove("is-saved");
+    }
     renderRecapChecklist();
     showToast("Đã xóa toàn bộ dấu tick");
   });
+
+  // Respect persisted torn state on main route reloads
+  if (!IS_PREVIEW_ROUTE && APP.recapTorn) {
+    applyErasedState(true);
+  }
 
   setMode("live");
 }
